@@ -19,7 +19,15 @@ def error_response(status: int, title: str, detail: str, instance: str | None = 
     return JSONResponse(body, status_code=status, media_type="application/problem+json")
 
 
-app = FastAPI(title="CERNO API", version="0.1.0", description="API penilaian risiko CERNO. Skor tahap awal berasal dari aturan yang dapat dijelaskan.")
+from contextlib import asynccontextmanager
+from app.ai.registry import registry
+
+@asynccontextmanager
+async def lifespan(app):
+    registry.load()
+    yield
+
+app = FastAPI(lifespan=lifespan, title="CERNO API", version="0.1.0", description="API penilaian risiko CERNO. Skor tahap awal berasal dari aturan yang dapat dijelaskan.")
 if not settings.production:
     app.add_middleware(CORSMiddleware, allow_origins=[settings.allowed_origin], allow_credentials=True, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "X-Access-Token", "X-CSRF-Token", "X-Reporter-Token"])
 
