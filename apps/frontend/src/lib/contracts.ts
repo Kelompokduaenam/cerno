@@ -5,9 +5,10 @@ export type AiSignal = {
   model_version: string | null; dataset_version?: string | null; preprocessing_version?: string | null;
   adapter_version?: string; duration_ms: number; truncated: boolean; url_index?: number; used_for_score?: boolean;
 };
+export type MetricValue = number | null | { [key: string]: MetricValue };
 export type ModelMetadata = {
   name: string; version: string | null; kind: string; evaluation_status: string;
-  evaluation_metrics: Record<string, number> | null; runtime_status?: string; code?: string | null;
+  evaluation_metrics: Record<string, MetricValue> | null; runtime_status?: string; code?: string | null;
   evaluation_split?: string | null; evaluation_sample_count?: number | null; threshold?: number | null;
   provisional?: boolean | null; gate_passed?: boolean | null; score_calibrated?: boolean;
   contributes_to_risk_score?: boolean; adapter_version?: string;
