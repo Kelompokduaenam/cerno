@@ -1,6 +1,7 @@
 """Run with `python -m app.ocr.worker` from apps/api."""
 
 import logging
+import os
 import subprocess
 import tempfile
 import time
@@ -24,11 +25,15 @@ def extract_text(image_bytes: bytes) -> str:
     with tempfile.TemporaryDirectory(prefix="cerno-ocr-") as directory:
         image_path = Path(directory) / "image.png"
         image_path.write_bytes(image_bytes)
+        environment = os.environ.copy()
+        if settings.tessdata_prefix:
+            environment["TESSDATA_PREFIX"] = settings.tessdata_prefix
         result = subprocess.run(
             [settings.tesseract_cmd, str(image_path), "stdout", "-l", settings.tesseract_lang],
             capture_output=True,
             timeout=90,
             check=False,
+            env=environment,
         )
     if result.returncode != 0:
         raise RuntimeError("OCR_PROCESS_FAILED")
@@ -98,4 +103,5 @@ def run_worker_forever(poll_interval: float = 2.0) -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
+    logging.getLogger("azure").setLevel(logging.WARNING)
     run_worker_forever()
