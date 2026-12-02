@@ -18,10 +18,11 @@ type Props = {
   onAnalyze: () => void;
   onReset: () => void;
   onCancel: () => void;
+  scanAction?: "wait" | "cancel" | "reveal";
   openSheet: (s: SheetName) => void;
 };
 
-export default function InputArea({ mode, setMode, value, setValue, guardian, isResult, risk, score, screenshot, onSelectScreenshot, onAnalyze, onReset, onCancel, openSheet }: Props) {
+export default function InputArea({ mode, setMode, value, setValue, guardian, isResult, risk, score, screenshot, onSelectScreenshot, onAnalyze, onReset, onCancel, scanAction = "cancel", openSheet }: Props) {
   const [error, setError] = useState("");
   useEffect(() => setError(""), [mode]);
   const selectScreenshot = (file?: File) => {
@@ -67,7 +68,7 @@ export default function InputArea({ mode, setMode, value, setValue, guardian, is
 
       <div className="input-pill">
         {guardian === "scanning" ? (
-          <><div className="loading-copy" role="status"><i /><span>Mencari sinyal risiko…</span><small>Memeriksa struktur, konteks, dan sumber</small></div><button className="cancel-scan" onClick={onCancel} type="button">Batal</button></>
+          <><div className="loading-copy" role="status"><i /><span>Mencari sinyal risiko…</span><small>Memeriksa struktur, konteks, dan sumber</small></div><button className="cancel-scan" onClick={onCancel} disabled={scanAction === "wait"} type="button">{scanAction === "wait" ? "Memproses OCR…" : scanAction === "reveal" ? "Tampilkan hasil sekarang" : "Batal"}</button></>
         ) : isResult ? (
           <>
             <div className="result-copy">
