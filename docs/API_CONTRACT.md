@@ -99,3 +99,7 @@ Error HTTP terkelola dan validasi menggunakan `application/problem+json` dengan 
 | 503 | OCR storage/queue tidak tersedia atau pendaftaran production ditutup |
 
 Perbedaan 403 hasil anonim dan 404 OCR saat token salah merupakan perilaku kode saat ini; test runner harus mengikuti kontrak tersebut. Error tidak boleh dijadikan hasil analisis risiko.
+
+## Skor gabungan, pembaruan 2 Desember 2026
+
+Mode final dengan RISK_POLICY=hybrid-v1 menggunakan policy hybrid-risk-v1. Skor kini indeks gabungan, bukan probabilitas model. Respons menambah score_breakdown opsional; ai_signals menandai used_for_score. Evidence.weight adalah bobot aturan mentah dan tidak boleh dijumlahkan langsung menjadi skor. /admin/models menambah risk_policy dengan metrik validation yang terpisah dari metrik test classifier. Semua snapshot lama tetap dibaca tanpa inferensi ulang. Detail rumus dan keterbatasan: [kebijakan hybrid](ai/HYBRID_POLICY.md).

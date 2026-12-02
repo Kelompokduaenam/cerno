@@ -94,3 +94,7 @@ Pembaruan 2 Desember 2026: worker memakai lease 5 menit, retry storage maksimal 
 Branch ai-adapter menambahkan inferensi opsional sebagai sinyal tambahan tanpa mengubah skor aturan. Dependency terpisah, persiapan binary lokal, status PSL URL, metadata API/Admin dan batas verifikasi tersedia di [panduan adapter](../../docs/ai/ADAPTER.md). Handover dan model lokal tidak dipublikasikan. AI_MODE=candidate hanya untuk development.
 
 Mode model final tersedia melalui `python scripts/prepare_ai.py --mode final --activate-local` dari root, setelah file hasil finalisasi tersedia lokal. Restart API setelah aktivasi. Dalam mode final, AI relevan yang gagal menghasilkan 503; skor utama tetap aturan. Panduan aktivasi/rollback, Linux PSL discovery dan batas verifikasi: [adapter AI](../../docs/ai/ADAPTER.md#model-final--pembaruan-2-desember-2026). Jangan menaruh binary/dataset dalam Git.
+
+## Skor gabungan AI
+
+Pada AI_MODE=final, set RISK_POLICY=hybrid-v1 lalu restart API untuk mengaktifkan hybrid-risk-v1. Default contoh tetap rules-v1 untuk rollback eksplisit. Model/threshold tidak berubah; skor produk adalah indeks gabungan, bukan probabilitas. Breakdown dan batas validation (termasuk precision triage URL 53.63%) dijelaskan pada [HYBRID_POLICY.md](../../docs/ai/HYBRID_POLICY.md). Data/binary/laporan lengkap tetap lokal; tidak mengulang test dataset.

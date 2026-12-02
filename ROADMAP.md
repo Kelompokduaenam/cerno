@@ -234,6 +234,8 @@ Pembaruan 2 Desember 2026 (`frontend-integration`): UI upload eksplisit, polling
 
 ### Tahap 6. Integrasi AI, agregasi risiko, dan penjelasan
 
+Pembaruan 2 Desember 2026 (`hybrid-risk-score`): kebijakan hybrid-risk-v1 tersedia dan aktif lokal setelah satu evaluasi validation tetap (tanpa test ulang). AI terkuat 80%, aturan 20%, komunitas maksimum 15 yang tidak menciptakan high. Breakdown/snapshot/versioning/rollback tersedia; empat tes terarah dan satu smoke API lulus. Precision triage URL 53.63% dan 281 negatif high tetap batas penting. Pengujian produk independen, frontend dan deployment belum termasuk. Detail docs/ai/HYBRID_POLICY.md.
+
 Pembaruan 2 Desember 2026 (`final-ai-integration`): kedua classifier final telah lulus gate test pada freeze yang disetujui (test dataset tidak diulang pada integrasi). Adapter final dan PSL siap lokal, metadata hasil/Admin/riwayat memakai versi serta split test, dan kegagalan AI relevan menghasilkan 503. Skor utama tetap aturan; kebijakan agregasi AI belum dibuat. Tujuh tes terarah, kompatibilitas sintetis dan satu smoke PostgreSQL/API lulus. Frontend dan deployment belum termasuk; data/binary tetap lokal.
 
 Pembaruan 2 Desember 2026 (`ai-adapter`): adapter kandidat teks berhasil inferensi Windows, sinyal/versi/status tersimpan pada hasil dan riwayat, dan metadata Admin membaca registry runtime. Skor utama tetap baseline aturan. Jalur URL memerlukan snapshot PSL training yang cocok dan sementara berstatus unavailable. Empat tes terarah dan satu smoke PostgreSQL/API lulus; tidak membuka test dataset. Agregasi skor AI, finalisasi label/evaluasi test dan frontend AI belum selesai. Lihat docs/ai/ADAPTER.md.

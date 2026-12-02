@@ -16,7 +16,7 @@ CERNO adalah aplikasi web pendukung keputusan untuk menilai risiko pesan, URL, d
 
 **Bentuk arsitektur yang dipilih:** *modular monolith* berlapis, dengan komunikasi langsung antarmodul untuk alur biasa dan antrean serta worker untuk OCR. Satu database PostgreSQL dipakai bersama, tetapi tiap modul memiliki tanggung jawab atas tabelnya. Frontend MVP memakai React/TypeScript dengan Vite di `apps/frontend/`; backend memakai Python/FastAPI di `apps/api/`. Keputusan React/Vite menggantikan pilihan Next.js sebelumnya pada 2 Desember 2026. Paket Azure tetap rancangan yang menunggu verifikasi subscription kampus.
 
-**Status implementasi 2 Desember 2026:** 20 operasi API dasar, satu operasi pemulihan CSRF, migrasi PostgreSQL dan OCR lokal tersedia. Frontend masih simulasi dan belum mengintegrasikan alur produk dengan API. Skor saat ini memakai aturan `baseline-rules-v1`; model terlatih dan provider reputasi belum tersedia. Kontrak aktual: [OpenAPI](docs/openapi.json), [panduan integrasi](docs/API_CONTRACT.md), [setup lokal](docs/LOCAL_DEVELOPMENT.md), dan [kontrak model](docs/MODEL_CONTRACT.md).
+**Status implementasi 2 Desember 2026:** fitur API inti, frontend alur utama, OCR lokal dan retensi tersedia. Model teks/URL final lulus gate test classifier dan terintegrasi. Kebijakan skor `hybrid-risk-v1` tersedia pada mode final, dengan satu evaluasi validation dan batas yang dijelaskan pada [kebijakan hybrid](docs/ai/HYBRID_POLICY.md); ini bukan hasil test produk independen. Mode aturan/candidate tetap eksplisit. Frontend AI dan deployment sedang disiapkan; provider reputasi belum dikonfigurasi.
 
 ## 1. Kebutuhan dan batasan
 
