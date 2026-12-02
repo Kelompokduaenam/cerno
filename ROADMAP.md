@@ -214,6 +214,8 @@ Pembaruan 2 Desember 2026: registrasi/login, sesi/CSRF/logout dan daftar riwayat
 
 ### Tahap 5. OCR dari browser dan ketahanan worker
 
+Pembaruan 2 Desember 2026 (`ocr-retention`): lease/fencing PostgreSQL, retry storage tiga percobaan, cleanup Blob tahan kegagalan, retensi metadata terpisah, dan Task Scheduler lokal 15 menit sudah diimplementasikan. Migrasi serta smoke PostgreSQL/Azurite/Tesseract dan pemicu scheduler diverifikasi; evaluasi dataset OCR, uji mati paksa/reboot/outage Azure dan tahap 8 tetap terpisah. Lihat panduan lokal untuk batas operasional.
+
 Pembaruan 2 Desember 2026 (`frontend-integration`): UI upload eksplisit, polling terbatas 2 menit, lanjut cek status, review/koreksi dan analisis memakai ID/token job tersedia. Evaluasi akurasi OCR, ketahanan worker lanjutan dan pengukuran dataset tetap pekerjaan terpisah.
 
 **Pekerjaan frontend/backend/AI**
