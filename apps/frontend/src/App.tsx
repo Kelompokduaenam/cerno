@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import WayangBackdrop from "./components/WayangBackdrop";
 import StageHeader from "./components/StageHeader";
 import CenterStage from "./components/CenterStage";
 import Rail from "./components/Rail";
 import InputArea from "./components/InputArea";
-import DetailSheet from "./components/sheets/DetailSheet";
-import OcrSheet from "./components/sheets/OcrSheet";
-import ReportSheet from "./components/sheets/ReportSheet";
-import HistorySheet from "./components/sheets/HistorySheet";
-import LoginSheet from "./components/sheets/LoginSheet";
-import AdminSheet from "./components/sheets/AdminSheet";
+const DetailSheet = lazy(() => import("./components/sheets/DetailSheet"));
+const OcrSheet = lazy(() => import("./components/sheets/OcrSheet"));
+const ReportSheet = lazy(() => import("./components/sheets/ReportSheet"));
+const HistorySheet = lazy(() => import("./components/sheets/HistorySheet"));
+const LoginSheet = lazy(() => import("./components/sheets/LoginSheet"));
+const AdminSheet = lazy(() => import("./components/sheets/AdminSheet"));
+import { updateBrand } from "./lib/branding";
+import { finishScanMotion } from "./lib/motion";
+import { ResultAudio, soundPreference, persistSoundPreference } from "./lib/resultAudio";
+import Sheet from "./components/Sheet";
 import { api } from "./lib/api";
-import { riskOf, messageOf } from "./lib/contracts";
+import { riskOf, messageOf, validateAnalysis, analysisPayload } from "./lib/contracts";
 import type { Analysis, OcrJob, HistoryDetail } from "./lib/contracts";
 import type { GuardianState, InputMode, Risk, SheetName } from "./types";
 
@@ -20,18 +24,19 @@ import { useAuth } from "./auth/AuthProvider";
 
 export default function App() {
   const auth = useAuth();
-  useEffect(() => { if (auth.status !== "authenticated") setSheet(current => current === "admin" ? null : current); }, [auth.status, auth.user?.id]);
+  useEffect(() => { if (auth.status !== "authenticated" || auth.user?.role !== "admin") setSheet(current => current === "admin" ? null : current); }, [auth.status, auth.user?.id, auth.user?.role]);
   const [mode, setMode] = useState<InputMode>("text");
   const [value, setValue] = useState("");
   const [guardian, setGuardian] = useState<GuardianState>("idle");
-  const [score, setScore] = useState(0);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
-  const [dark, setDark] = useState(false);
-  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [dark, setDark] = useState(() => { try { const saved = localStorage.getItem("cerno-theme"); if (saved) return saved === "dark"; } catch {} return window.matchMedia("(prefers-color-scheme: dark)").matches; });
+  useEffect(() => { try { localStorage.setItem("cerno-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
+  useEffect(() => { updateBrand(guardian); }, [guardian]);
   const sharedResult = useRef(new URLSearchParams(window.location.hash.slice(1)));
   const request = useRef<AbortController | null>(null);
+  const saveRequest = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
   const [job, setJob] = useState<OcrJob | null>(null);
   const [historical, setHistorical] = useState(false);
@@ -42,13 +47,22 @@ export default function App() {
   const saving = useRef(false);
   const authRef = useRef(auth); authRef.current = auth;
   const themeTransition = useRef(false);
+  const [soundEnabled, setSoundEnabled] = useState(soundPreference);
+  const soundEnabledRef = useRef(soundEnabled);
+  const [resultAudio] = useState(() => new ResultAudio());
+  const toggleSound = () => {
+    const enabled = !soundEnabledRef.current;
+    soundEnabledRef.current = enabled; setSoundEnabled(enabled); persistSoundPreference(enabled);
+    if (enabled) resultAudio.arm(); else resultAudio.stop();
+  };
+  useEffect(() => () => resultAudio.dispose(), [resultAudio]);
 
   const risk: Risk = analysis ? riskOf(analysis) : "safe";
   const isResult = guardian === "safe" || guardian === "suspicious" || guardian === "danger";
   const stageClass = guardian === "danger" ? "theme-danger" : guardian === "suspicious" ? "theme-amber" : "theme-safe";
   const closeSheet = () => { if (sheet === "login") pendingSave.current = null; setSheet(null); };
-  const cancelAnalysis = () => { request.current?.abort(); request.current = null; };
-  useEffect(() => () => request.current?.abort(), []);
+  const cancelAnalysis = () => { resultAudio.stop(); request.current?.abort(); request.current = null; saveRequest.current?.abort(); saveRequest.current = null; };
+  useEffect(() => () => { request.current?.abort(); saveRequest.current?.abort(); }, []);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== auth.user?.id) {
       pendingSave.current = null; cancelAnalysis(); setAnalysis(null); setGuardian("idle");
@@ -57,7 +71,7 @@ export default function App() {
     previousOwner.current = auth.user?.id;
   }, [auth.user?.id]);
   const showResult = (result: Analysis, history = false) => {
-    setAnalysis(result); setScore(result.risk_score); setGuardian(riskOf(result)); setHistorical(history);
+    const valid = validateAnalysis(result); setAnalysis(valid); setMode(valid.input_type); setGuardian(riskOf(valid)); setHistorical(history);
   };
   useEffect(() => {
     let controller: AbortController | null = null;
@@ -67,9 +81,15 @@ export default function App() {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       cancelAnalysis(); controller?.abort(); controller = new AbortController(); request.current = controller;
       const signal = controller.signal;
-      setGuardian("scanning"); setAnalysis(null); setError("");
+      const scanStarted = performance.now();
+      pendingSave.current = null; setGuardian("scanning"); setAnalysis(null); setError(""); setSheet(null); setValue(""); setJob(null); setScreenshot(null); setSaveNotice("");
       void api<Analysis>(`/analyses/${encodeURIComponent(id)}`, { signal, headers: { "X-Access-Token": token } })
-        .then(result => { if (!signal.aborted) showResult({ ...result, access_token: token }); })
+        .then(async result => {
+          if (signal.aborted) return;
+          const valid = validateAnalysis({ ...result, access_token: token });
+          await finishScanMotion(scanStarted, signal);
+          if (!signal.aborted) showResult(valid);
+        })
         .catch(e => { if (!signal.aborted) { setError(messageOf(e)); setGuardian("idle"); } });
     };
     const onHashChange = () => open(new URLSearchParams(window.location.hash.slice(1)));
@@ -78,22 +98,25 @@ export default function App() {
   }, []);
   const runAnalysis = async (text = value, source = mode, ocr = job) => {
     cancelAnalysis(); pendingSave.current = null;
-    if (source === "screenshot" && !text) { if (screenshot) setSheet("ocr"); return; }
+    if (source === "screenshot" && (!text.trim() || !ocr || ocr.status !== "completed")) { if (screenshot) setSheet("ocr"); return; }
+    if (!text.trim()) return;
+    if (soundEnabledRef.current) resultAudio.arm();
     const controller = new AbortController(); request.current = controller;
+    const scanStarted = performance.now();
     setSheet(null); setAnalysis(null); setError(""); setSaveNotice(""); setGuardian("scanning");
     try {
-      const result = await api<Analysis>("/analyses", { method: "POST", signal: controller.signal, body: JSON.stringify({
-        input_type: source, ...(source === "url" ? { url: text.trim() } : { text: text.trim() }),
-        ...(source === "screenshot" ? { ocr_job_id: ocr?.id, ocr_access_token: ocr?.access_token } : {})
-      }) });
-      if (!controller.signal.aborted) { showResult(result); if (source === "screenshot") { setJob(null); setScreenshot(null); } }
+      const result = await api<Analysis>("/analyses", { method: "POST", signal: controller.signal, body: JSON.stringify(analysisPayload(source, text, ocr)) });
+      if (controller.signal.aborted) return;
+      const valid = validateAnalysis(result);
+      await finishScanMotion(scanStarted, controller.signal);
+      if (!controller.signal.aborted) { showResult(valid); if (soundEnabledRef.current) resultAudio.play(riskOf(valid)); if (source === "screenshot") { setJob(null); setScreenshot(null); } }
     } catch (e) { if (!controller.signal.aborted) { setError(messageOf(e)); setGuardian("idle"); } }
   };
   const saveResult = async (result: Analysis) => {
     if (saving.current || !result.access_token) return;
     if (Date.parse(result.expires_at) <= Date.now()) { pendingSave.current = null; setSaveNotice("Hasil kedaluwarsa. Lakukan pemeriksaan baru."); return; }
     if (authRef.current.status !== "authenticated") { pendingSave.current = result; setSheet("login"); return; }
-    saving.current = true; const controller = new AbortController(); request.current = controller;
+    saving.current = true; const controller = new AbortController(); saveRequest.current = controller;
     setSaveNotice("Menyimpan…");
     try {
       await authRef.current.mutate("/history", { method: "POST", signal: controller.signal, body: JSON.stringify({ analysis_id: result.id, access_token: result.access_token }) });
@@ -112,10 +135,11 @@ export default function App() {
     cancelAnalysis(); pendingSave.current = null;
     showResult({ id: item.id, created_at: item.snapshot.analyzed_at, expires_at: item.expires_at,
       input_type: item.snapshot.input_type, redacted_input: item.snapshot.redacted_input, ...item.snapshot.result }, true);
-    setSaveNotice(""); setSheet("detail");
+    setSaveNotice(""); setError(""); setSheet("detail");
   };
-  const reset = () => { cancelAnalysis(); pendingSave.current = null; setSheet(null); setGuardian("idle"); setScore(0); setAnalysis(null); setValue(""); setScreenshot(null); setJob(null); setError(""); setSaveNotice(""); };
-  const changeMode = (next: InputMode) => { reset(); setMode(next); };
+  const reset = () => { cancelAnalysis(); pendingSave.current = null; setSheet(null); setGuardian("idle"); setAnalysis(null); setValue(""); setScreenshot(null); setJob(null); setError(""); setSaveNotice(""); };
+  const cancelScan = () => { cancelAnalysis(); setGuardian("idle"); setAnalysis(null); setError(""); };
+  const changeMode = (next: InputMode) => { if (next === mode) return; reset(); setMode(next); };
 
   const toggleTheme = (button: HTMLButtonElement) => {
     if (themeTransition.current) return;
@@ -136,7 +160,11 @@ export default function App() {
     root.classList.add("theme-switching");
     themeTransition.current = true;
 
-    const transition = document.startViewTransition(() => flushSync(() => setDark(next)));
+    const transition = document.startViewTransition(async () => {
+      flushSync(() => setDark(next));
+      // Capture the new theme only after its original artwork is decoded.
+      await document.querySelector<HTMLImageElement>(".wayang-artwork--active")?.decode().catch(() => undefined);
+    });
     const cleanup = () => {
       root.classList.remove("theme-switching");
       root.style.removeProperty("--theme-reveal-x");
@@ -149,31 +177,32 @@ export default function App() {
 
   return (
     <main
-      className={`app ${stageClass} ${dark ? "dark" : ""}`}
-      onPointerMove={(e) => setParallax({ x: (e.clientX / window.innerWidth - 0.5) * 10, y: (e.clientY / window.innerHeight - 0.5) * 10 })}
+      className={`app ${stageClass} ${dark ? "dark" : ""} ${isResult ? "app--result" : ""} app--${guardian}`}
     >
       <div className="stage">
-        <WayangBackdrop />
-        <StageHeader onLogin={() => setSheet("login")} />
-        <CenterStage guardian={guardian} isResult={isResult} risk={risk} score={score} parallax={parallax} analysis={analysis} />
+        <WayangBackdrop dark={dark} state={guardian} />
+        <StageHeader risk={isResult ? risk : "safe"} onLogin={() => setSheet("login")} />
+        <CenterStage guardian={guardian} isResult={isResult} risk={risk} score={analysis?.risk_score ?? 0} analysis={analysis} />
         <div className="disclaimer">PENILAIAN RISIKO,<br />BUKAN KEPUTUSAN HUKUM<br />ATAU JAMINAN KEAMANAN</div>
-        <Rail mode={mode} setMode={changeMode} openSheet={setSheet} dark={dark} onToggleTheme={toggleTheme} />
+        <Rail mode={mode} setMode={changeMode} openSheet={setSheet} dark={dark} onToggleTheme={toggleTheme} soundEnabled={soundEnabled} onToggleSound={toggleSound} />
         <InputArea
           mode={mode} setMode={setMode} value={value} setValue={setValue}
-          guardian={guardian} isResult={isResult} risk={risk} score={score}
+          guardian={guardian} isResult={isResult} risk={risk} score={analysis?.risk_score ?? 0}
           screenshot={screenshot} onSelectScreenshot={file => { setScreenshot(file); setJob(null); }}
-          onAnalyze={() => runAnalysis()} onReset={reset} openSheet={setSheet}
+          onAnalyze={() => runAnalysis()} onReset={reset} onCancel={cancelScan} openSheet={setSheet}
         />
-        {error && <p className="input-error" role="alert">{error}</p>}
+        {error && <div className="stage-error" role="alert">{error}<button type="button" onClick={() => setError("")}>Tutup</button></div>}
         {saveNotice && sheet !== "detail" && <p role="status">{saveNotice}</p>}
       </div>
 
+      <Suspense fallback={sheet ? <Sheet title="Memuat panel…" eyebrow="CERNO" onClose={closeSheet}><p role="status">Memuat…</p></Sheet> : null}>
       {sheet === "detail" && analysis && <DetailSheet key={analysis.id} analysis={analysis} historical={historical} onClose={closeSheet} reset={reset} save={() => void saveResult(analysis)} saveNotice={saveNotice} />}
       {sheet === "ocr" && screenshot && <OcrSheet file={screenshot} job={job} setJob={setJob} onClose={closeSheet} analyze={(text, reviewedJob) => { setValue(text); void runAnalysis(text, "screenshot", reviewedJob); }} />}
       {sheet === "report" && <ReportSheet onClose={closeSheet} />}
       {sheet === "history" && <HistorySheet key={auth.user?.id || auth.status} onClose={closeSheet} openLogin={() => setSheet("login")} openDetail={openHistory} />}
       {sheet === "login" && <LoginSheet onClose={closeSheet} onSuccess={user => { completedLogin.current = user.id; setSheet(pendingSave.current ? "detail" : null); }} />}
       {sheet === "admin" && auth.status === "authenticated" && auth.user?.role === "admin" && <AdminSheet onClose={closeSheet} />}
+      </Suspense>
     </main>
   );
 }

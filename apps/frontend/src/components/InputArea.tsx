@@ -17,10 +17,11 @@ type Props = {
   onSelectScreenshot: (file: File | null) => void;
   onAnalyze: () => void;
   onReset: () => void;
+  onCancel: () => void;
   openSheet: (s: SheetName) => void;
 };
 
-export default function InputArea({ mode, setMode, value, setValue, guardian, isResult, risk, score, screenshot, onSelectScreenshot, onAnalyze, onReset, openSheet }: Props) {
+export default function InputArea({ mode, setMode, value, setValue, guardian, isResult, risk, score, screenshot, onSelectScreenshot, onAnalyze, onReset, onCancel, openSheet }: Props) {
   const [error, setError] = useState("");
   useEffect(() => setError(""), [mode]);
   const selectScreenshot = (file?: File) => {
@@ -43,7 +44,7 @@ export default function InputArea({ mode, setMode, value, setValue, guardian, is
     if (mode === "url") {
       try {
         const url = new URL(value.trim());
-        if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error("invalid");
+        if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error("invalid");
       } catch {
         setError("Masukkan URL lengkap yang diawali http:// atau https://.");
         return;
@@ -66,7 +67,7 @@ export default function InputArea({ mode, setMode, value, setValue, guardian, is
 
       <div className="input-pill">
         {guardian === "scanning" ? (
-          <div className="loading-copy"><i /><span>Mencari sinyal risiko…</span><small>Memeriksa struktur, konteks, dan sumber</small></div>
+          <><div className="loading-copy" role="status"><i /><span>Mencari sinyal risiko…</span><small>Memeriksa struktur, konteks, dan sumber</small></div><button className="cancel-scan" onClick={onCancel} type="button">Batal</button></>
         ) : isResult ? (
           <>
             <div className="result-copy">

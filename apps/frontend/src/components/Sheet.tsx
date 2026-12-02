@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon";
 
-export default function Sheet({ title, eyebrow, onClose, children, wide = false }: { title: string; eyebrow: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export default function Sheet({ title, eyebrow, onClose, children, wide = false, variant }: { title: string; eyebrow: string; onClose: () => void; children: ReactNode; wide?: boolean; variant?: "detail" | "auth" }) {
+  const titleId = useId();
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
@@ -16,7 +17,7 @@ export default function Sheet({ title, eyebrow, onClose, children, wide = false 
       if (event.key === "Escape") { event.preventDefault(); onCloseRef.current(); return; }
       if (event.key !== "Tab" || !dialogRef.current) return;
       const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), summary, a[href], [tabindex]:not([tabindex="-1"])'
       )).filter((element) => element.getClientRects().length > 0);
       if (focusable.length === 0) { event.preventDefault(); return; }
       const first = focusable[0];
@@ -32,10 +33,10 @@ export default function Sheet({ title, eyebrow, onClose, children, wide = false 
   }, []);
   return (
     <div className="sheet-backdrop" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section ref={dialogRef} className={`sheet ${wide ? "sheet--wide" : ""}`} role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-        <div className="sheet-handle" />
+      <section ref={dialogRef} className={`sheet ${wide ? "sheet--wide" : ""}${variant ? ` sheet--${variant}` : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="sheet-header">
-          <div><span className="eyebrow">{eyebrow}</span><h2 id="sheet-title">{title}</h2></div>
+          <div className="sheet-handle" aria-hidden="true" />
+          <div><span className="eyebrow">{eyebrow}</span><h2 id={titleId}>{title}</h2></div>
           <button ref={closeRef} className="icon-button" onClick={onClose} aria-label="Tutup panel"><Icon name="close" /></button>
         </header>
         <div className="sheet-body">{children}</div>

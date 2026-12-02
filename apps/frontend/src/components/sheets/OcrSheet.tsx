@@ -4,7 +4,7 @@ import { Button } from "../Button";
 import { api } from "../../lib/api";
 import { messageOf } from "../../lib/contracts";
 import type { OcrJob } from "../../lib/contracts";
-export default function OcrSheet({ file, job, setJob, onClose, analyze }: { file: File; job: OcrJob | null; setJob: (job: OcrJob) => void; onClose: () => void; analyze: (text: string, job: OcrJob) => void }) {
+export default function OcrSheet({ file, job, setJob, onClose, analyze }: { file: File; job: OcrJob | null; setJob: (job: OcrJob | null) => void; onClose: () => void; analyze: (text: string, job: OcrJob) => void }) {
   const [text, setText] = useState(job?.extracted_text || "");
   const [preview, setPreview] = useState(""); const [error, setError] = useState("");
   const [busy, setBusy] = useState(false); const [resume, setResume] = useState(0);
@@ -37,6 +37,8 @@ export default function OcrSheet({ file, job, setJob, onClose, analyze }: { file
     catch (e) { if (!abort.signal.aborted) setError(messageOf(e)); }
     finally { flight.current = false; if (!abort.signal.aborted) setBusy(false); }
   };
+  const expired = !!job?.expires_at && Date.parse(job.expires_at) <= Date.now();
+  const retryUpload = () => { setJob(null); setText(""); setError(""); };
   return <Sheet title="Tinjau teks screenshot" eyebrow="OCR · Tesseract" onClose={onClose}>
     <p className="privacy-note">Gambar dikirim ke layanan OCR setelah Anda menekan Unggah. Periksa dan koreksi teks sebelum membuat skor.</p>
     {preview && <figure className="screenshot-preview"><img src={preview} alt="Pratinjau screenshot yang dipilih" /><figcaption>{file.name}</figcaption></figure>}
@@ -44,13 +46,15 @@ export default function OcrSheet({ file, job, setJob, onClose, analyze }: { file
     {job && ["queued", "processing"].includes(job.status) && <p role="status">{job.status === "queued" ? "Menunggu antrean OCR…" : "Membaca gambar…"} Panel dapat ditutup dan dibuka kembali.</p>}
     {error && <p role="alert" className="form-notice form-notice--error">{error}</p>}
     {error && job && ["queued", "processing"].includes(job.status) && <Button onClick={() => setResume(x => x + 1)}>Lanjutkan cek status</Button>}
-    {job?.status === "failed" && !error && <p role="alert">OCR gagal. Pilih gambar lain.</p>}
+    {job?.status === "failed" && <><p role="alert">OCR gagal{job.error_code ? ` (${job.error_code})` : ""}. Coba unggah ulang atau pilih gambar lain.</p><Button onClick={retryUpload}>Unggah ulang</Button></>}
+    {expired && <><p role="alert">Pekerjaan OCR telah kedaluwarsa.</p><Button onClick={retryUpload}>Mulai OCR baru</Button></>}
     {job?.status === "completed" && <>
       <label className="field-label" htmlFor="ocr-text">Teks hasil OCR — tinjau dan koreksi</label>
       <textarea id="ocr-text" className="textarea" value={text} maxLength={10000} onChange={e => { setText(e.target.value); setJob({ ...job, extracted_text: e.target.value }); }} rows={7} />
       <p className="fine-print">{text.length}/10000 karakter. Hapus data pribadi yang tidak diperlukan.</p>
       {text.length > 10000 && <p role="alert">Ringkas hasil OCR hingga maksimal 10000 karakter.</p>}
-      <Button className="button--full" disabled={!text.trim() || text.length > 10000 || !!job.expires_at && Date.parse(job.expires_at) <= Date.now()} onClick={() => analyze(text.trim(), { ...job, extracted_text: text })}>Analisis teks yang sudah ditinjau →</Button>
+      <Button className="button--full" disabled={!text.trim() || text.length > 10000 || expired} onClick={() => analyze(text.trim(), { ...job, extracted_text: text })}>Analisis teks yang sudah ditinjau →</Button>
+      {!expired && <Button onClick={retryUpload}>Mulai OCR baru</Button>}
     </>}
   </Sheet>;
 }

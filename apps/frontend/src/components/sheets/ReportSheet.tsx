@@ -13,6 +13,7 @@ export default function ReportSheet({ onClose }: { onClose: () => void }) {
   useEffect(() => () => controller.current?.abort(), []);
   const send = async () => {
     if (flight.current || !consent || target.trim().length < 10 || reason.trim().length < 10) return;
+    if (type === "url") { try { const url = new URL(target.trim()); if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) throw new Error(); } catch { setError("Masukkan URL http:// atau https:// yang valid tanpa kredensial."); return; } }
     flight.current = true; setBusy(true); setError(""); const abort = new AbortController(); controller.current = abort;
     try {
       const result = await api<Receipt>("/reports", { method: "POST", signal: abort.signal, headers: reporterToken ? { "X-Reporter-Token": reporterToken } : {}, body: JSON.stringify({ target_type: type, target: target.trim(), reason: reason.trim(), consent }) });

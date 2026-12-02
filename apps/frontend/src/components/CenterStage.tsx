@@ -1,5 +1,5 @@
-import type { CSSProperties } from "react";
 import Guardian from "./Guardian";
+import { sceneIndicators } from "../lib/scene";
 import { RISK_COPY } from "../lib/contracts";
 import type { Analysis } from "../lib/contracts";
 import type { GuardianState, Risk } from "../types";
@@ -9,13 +9,12 @@ type Props = {
   isResult: boolean;
   risk: Risk;
   score: number;
-  parallax: { x: number; y: number };
   analysis: Analysis | null;
 };
 
-export default function CenterStage({ guardian, isResult, risk, score, parallax, analysis }: Props) {
+export default function CenterStage({ guardian, isResult, risk, score, analysis }: Props) {
   return (
-    <div className="center-stage">
+    <div className={`center-stage ${isResult ? "center-stage--result" : ""}`}>
       {isResult && (
         <div className="risk-heading">
           <span className="risk-icon">{risk === "safe" ? "✓" : "!"}</span>
@@ -23,17 +22,16 @@ export default function CenterStage({ guardian, isResult, risk, score, parallax,
         </div>
       )}
       <div className="guardian-wrap">
-        {isResult && analysis && analysis.evidence.length > 0 && (
+        {isResult && analysis && (
           <div className="evidence-cloud" aria-label="Pola yang ditemukan pada masukan">
-            {analysis.evidence.slice(0, 4).map((item, index) => (
-              <span key={item.title} style={{ "--i": index } as CSSProperties}>
-                <i>!</i>{item.title}
-              </span>
+            {sceneIndicators(analysis).map(item => (
+              <span key={item.text}><i aria-hidden="true">{item.symbol}</i><b>{item.text}</b></span>
             ))}
           </div>
         )}
-        <Guardian variant={guardian} score={score} parallax={parallax} />
+        <Guardian variant={guardian} score={score} />
       </div>
+      {guardian === "idle" && <div className="idle-caption"><span className="idle-ready"><i aria-hidden="true"/> SIAP MEMERIKSA</span><b>Bedakan sebelum percaya.</b><small>Masukkan pesan, URL, atau screenshot.</small></div>}
       {guardian === "scanning" && (
         <div className="scan-caption"><span /><b>Membandingkan pola pesan</b><small>Mohon tunggu, jangan buka tautan dulu.</small></div>
       )}

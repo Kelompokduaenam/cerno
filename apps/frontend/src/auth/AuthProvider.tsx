@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   const mutate = async <T,>(path: string, options: RequestInit): Promise<T> => {
     const generation = epoch.current;
-    const send = () => api<T>(path, { ...options, headers: { ...options.headers, "X-CSRF-Token": csrf.current } });
+    const send = () => { const headers = new Headers(options.headers); headers.set("X-CSRF-Token", csrf.current); return api<T>(path, { ...options, headers }); };
     try {
       try { return await send(); }
       catch (error) {

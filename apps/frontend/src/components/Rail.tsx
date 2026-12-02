@@ -8,8 +8,8 @@ const modeItems: { mode: InputMode; icon: string; short: string; label: string }
   { mode: "screenshot", icon: "image", short: "", label: "Screenshot" },
 ];
 
-export default function Rail({ mode, setMode, openSheet, dark, onToggleTheme }: {
-  mode: InputMode; setMode: (m: InputMode) => void; openSheet: (s: SheetName) => void; dark: boolean; onToggleTheme: (button: HTMLButtonElement) => void;
+export default function Rail({ mode, setMode, openSheet, dark, onToggleTheme, soundEnabled = true, onToggleSound }: {
+  mode: InputMode; setMode: (m: InputMode) => void; openSheet: (s: SheetName) => void; dark: boolean; onToggleTheme: (button: HTMLButtonElement) => void; soundEnabled?: boolean; onToggleSound?: () => void;
 }) {
   const auth = useAuth();
   const actions = [
@@ -29,6 +29,7 @@ export default function Rail({ mode, setMode, openSheet, dark, onToggleTheme }: 
       {actions.filter(item => item.sheet !== "admin" || (auth.status === "authenticated" && auth.user?.role === "admin")).map((item) => (
         <button key={item.label} onClick={() => openSheet(item.sheet)} aria-label={item.label} data-tip={item.label}><Icon name={item.icon} /></button>
       ))}
+      {onToggleSound && <button type="button" className="rail-sound" onClick={onToggleSound} aria-label="Suara hasil pemeriksaan" aria-pressed={soundEnabled} data-tip={soundEnabled ? "Matikan suara" : "Aktifkan suara"}><Icon name={soundEnabled ? "volume" : "volume-off"} /></button>}
       <button onClick={(event) => onToggleTheme(event.currentTarget)} aria-label={dark ? "Gunakan mode terang" : "Gunakan mode gelap"} data-tip={dark ? "Mode terang" : "Mode gelap"}><Icon name={dark ? "sun" : "moon"} /></button>
     </nav>
   );

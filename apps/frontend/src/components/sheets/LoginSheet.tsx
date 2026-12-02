@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Sheet from "../Sheet";
+import { Icon } from "../Icon";
 import { Button } from "../Button";
 import type { User } from "../../auth/AuthProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { api } from "../../lib/api";
 export default function LoginSheet({ onClose, onSuccess = onClose }: { onClose: () => void; onSuccess?: (user: User) => void }) {
   const auth = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
   const [error, setError] = useState(""); const [pending, setPending] = useState(false);
@@ -20,21 +22,21 @@ export default function LoginSheet({ onClose, onSuccess = onClose }: { onClose: 
     try {
       if (register) { await api("/auth/register", { method: "POST", body: JSON.stringify({ email: email.trim(), password }) }); created = true; }
       const user = await auth.login(email.trim(), password);
-      if (mounted.current) { setPassword(""); onSuccess(user); }
+      if (mounted.current) { setPassword(""); setShowPassword(false); onSuccess(user); }
     } catch (cause) {
       if (created) { setRegister(false); setError("Akun berhasil dibuat, silakan masuk. Login otomatis belum berhasil."); }
       else setError(cause instanceof Error ? cause.message : "Permintaan gagal. Coba lagi.");
       setPassword("");
     } finally { inFlight.current = false; setPending(false); }
   };
-  return <Sheet title={register ? "Buat akun CERNO" : "Masuk ke CERNO"} eyebrow="Akun pribadi" onClose={onClose}>
-    <div className="auth-intro"><span className="mini-mark">C</span><p>Akun diperlukan untuk menyimpan dan melihat riwayat. Analisis dapat digunakan tanpa akun.</p></div>
+  return <Sheet title={register ? "Buat akun CERNO" : "Masuk ke CERNO"} eyebrow="Akun pribadi" onClose={onClose} variant="auth">
+    <div className="auth-intro"><span className="auth-logo"><img src={`${import.meta.env.BASE_URL}assets/logo-safe.svg`} alt="" /></span><div><strong>Riwayat pribadi, kendali Anda.</strong><p>Masuk untuk menyimpan hasil dan melihat riwayat. Pemeriksaan tetap bisa dilakukan tanpa akun.</p></div></div>
     <form onSubmit={submit} noValidate>
-      <label className="field-label" htmlFor="email">Email</label><input id="email" type="email" className="field" autoComplete="email" maxLength={320} value={email} onChange={e => setEmail(e.target.value)} disabled={pending} />
-      <label className="field-label" htmlFor="password">Kata sandi</label><input id="password" type="password" className="field" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} disabled={pending} />
+      <label className="field-label" htmlFor="email">Email</label><input id="email" type="email" className="field" placeholder="nama@email.com" autoComplete="email" maxLength={320} value={email} onChange={e => setEmail(e.target.value)} disabled={pending} />
+      <label className="field-label" htmlFor="password">Kata sandi</label><div className="password-field"><input id="password" type={showPassword ? "text" : "password"} className="field" placeholder="Minimal 8 karakter" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} disabled={pending} /><button type="button" className="password-toggle" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}><Icon name="eye" /></button></div>
       {error && <p className="form-notice form-notice--error" role="alert">{error}</p>}
       <Button type="submit" className="button--full" disabled={pending}>{pending ? "Memproses…" : register ? "Daftar dan masuk →" : "Masuk →"}</Button>
     </form>
-    <p className="auth-switch">{register ? "Sudah punya akun?" : "Belum punya akun?"} <button disabled={pending} onClick={() => { setRegister(!register); setError(""); setPassword(""); }}>{register ? "Masuk" : "Daftar"}</button></p>
+    <p className="auth-switch">{register ? "Sudah punya akun?" : "Belum punya akun?"} <button disabled={pending} onClick={() => { setRegister(!register); setError(""); setPassword(""); setShowPassword(false); }}>{register ? "Masuk" : "Daftar"}</button></p>
   </Sheet>;
 }
