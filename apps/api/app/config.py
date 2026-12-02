@@ -1,21 +1,24 @@
 from functools import lru_cache
+from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / ".env", extra="ignore")
 
-    environment: str = "development"
+    environment: Literal["development", "production"] = "development"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/cerno"
     storage_connection_string: str = "UseDevelopmentStorage=true"
     ocr_queue_name: str = "cerno-ocr"
     ocr_container_name: str = "cerno-ocr"
     tesseract_cmd: str = "tesseract"
     tesseract_lang: str = "ind+eng"
+    tessdata_prefix: str | None = None
     max_upload_bytes: int = 5_000_000
     session_days: int = 7
-    allowed_origin: str = "http://localhost:3000"
+    allowed_origin: str = "http://localhost:5173"
 
     @property
     def production(self) -> bool:

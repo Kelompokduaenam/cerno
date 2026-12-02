@@ -9,7 +9,7 @@ from app.auth.models import LoginSession, User
 from app.config import settings
 from app.db import utcnow
 from app.errors import problem
-from app.security import hash_password, hash_token, new_token, verify_password
+from app.security import hash_password, hash_token, new_token, session_csrf_token, verify_password
 
 
 def create_user(db: Session, email: str, password: str) -> User:
@@ -27,7 +27,8 @@ def start_session(db: Session, email: str, password: str) -> tuple[User, str, st
     user = db.scalar(select(User).where(User.email == normalize_email(email)))
     if not user or not verify_password(password, user.password_hash):
         raise problem(401, "Kredensial tidak valid", "Email atau kata sandi tidak sesuai.")
-    token, csrf = new_token(), new_token()
+    token = new_token()
+    csrf = session_csrf_token(token)
     expires_at = utcnow() + timedelta(days=settings.session_days)
     db.add(LoginSession(user_id=user.id, token_hash=hash_token(token), csrf_hash=hash_token(csrf), expires_at=expires_at))
     db.commit()

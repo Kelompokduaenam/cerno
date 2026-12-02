@@ -9,6 +9,7 @@ from app.analysis.history_api import router as history_router
 from app.auth.api import router as auth_router
 from app.db import SessionLocal
 from app.config import settings
+from app.origin import origin_allowed
 
 
 def error_response(status: int, title: str, detail: str, instance: str | None = None) -> JSONResponse:
@@ -41,6 +42,14 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.middleware("http")
 async def protection_middleware(request: Request, call_next):
+    protected = request.url.path.startswith("/api/") and (
+        request.method not in {"GET", "HEAD", "OPTIONS"}
+        or request.url.path.rstrip("/") == "/api/v1/auth/csrf"
+    )
+    if protected and not origin_allowed(request, settings.allowed_origin):
+        response = error_response(403, "Origin ditolak", "Gunakan origin aplikasi yang diizinkan.", request.url.path)
+        response.headers["Cache-Control"] = "no-store"
+        return response
     response = await call_next(request)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
