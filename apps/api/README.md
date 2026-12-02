@@ -1,6 +1,8 @@
 # CERNO API
 
-Backend FastAPI untuk katalog 20 route di `ARCHITECTURE.md`. Penilaian tahap ini memakai **baseline aturan**, bukan model AI terlatih. Pemeriksaan reputasi URL belum terhubung ke provider; hasil selalu menyebut status `not_checked`. URL pengguna tidak dikunjungi oleh server.
+Backend FastAPI untuk 20 operasi dasar dan GET /auth/csrf (21 operasi API). Penilaian memakai **baseline aturan**, bukan model AI terlatih. Pemeriksaan reputasi URL belum terhubung ke provider; hasil menyebut `not_checked`. URL pengguna tidak dikunjungi oleh server.
+
+Tahap 0 (2 Desember 2026) menetapkan React/Vite pada frontend, setup native Windows dan kontrak integrasi. Gunakan [panduan lokal lengkap](../../docs/LOCAL_DEVELOPMENT.md), [kontrak API](../../docs/API_CONTRACT.md), [snapshot OpenAPI](../../docs/openapi.json) dan [kesepakatan AI](../../docs/MODEL_CONTRACT.md). Panduan lokal menyediakan cluster database development/tes terpisah tanpa mengubah service PostgreSQL yang sudah ada.
 
 ## Menjalankan di Windows
 
@@ -9,9 +11,10 @@ Prasyarat: Python 3.13, PostgreSQL, Node.js untuk Azurite, dan Tesseract OCR den
 ```powershell
 cd E:\cerno\apps\api
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e '.[test]'
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps -e .
 Copy-Item .env.example .env
-npm install --global azurite
+npm install --global azurite@3.37.0
 azurite --location "$env:TEMP\cerno-azurite" --silent
 ```
 
@@ -29,7 +32,7 @@ Buat database PostgreSQL bernama `cerno`, lalu ubah `DATABASE_URL` di `.env` ses
 
 ```powershell
 .\.venv\Scripts\alembic.exe upgrade head
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000 --no-access-log
 .\.venv\Scripts\python.exe -m app.ocr.worker
 .\.venv\Scripts\python.exe -m app.maintenance
 ```
@@ -50,7 +53,7 @@ Semua route berikut memakai prefiks `/api/v1`. Respons kesalahan memakai `applic
 |---|---|
 | Analisis | `POST /analyses` dengan `{"input_type":"text","text":"..."}` atau `{"input_type":"url","url":"https://example.org"}`; `GET /analyses/{id}` memakai `X-Access-Token`. |
 | Screenshot | `POST /ocr-jobs` multipart field `screenshot` (PNG/JPEG, maks. 5 MB), kemudian `GET /ocr-jobs/{id}` dengan `X-Access-Token`. Setelah pengguna meninjau teks, `POST /analyses` dengan `input_type:"screenshot"`, `text`, `ocr_job_id`, dan `ocr_access_token`. Satu job hanya dapat menghasilkan satu analisis. |
-| Akun | `POST /auth/register` dan `/auth/login` menerima `email` dan `password`; login memberi cookie sesi HttpOnly dan `csrf_token`. `GET /auth/me` membaca sesi; `POST /auth/logout` membutuhkan `X-CSRF-Token`. |
+| Akun | `POST /auth/register` dan `/auth/login` menerima email/password; login memberi cookie HttpOnly dan csrf_token. Setelah refresh panggil GET /auth/me lalu GET /auth/csrf; token stabil per sesi dan tidak membatalkan tab lain. POST /auth/logout membutuhkan X-CSRF-Token. |
 | Riwayat | `POST /history` menerima `analysis_id` dan `access_token`, serta cookie sesi dan `X-CSRF-Token`. `GET /history`, `GET /history/{id}`, dan `DELETE /history/{id}` hanya untuk pemilik; DELETE juga membutuhkan CSRF. |
 | Feedback | `POST /analyses/{id}/feedback` menerima `helpful`, `verdict` (`correct`, `too_high`, `too_low`, `unsure`), dan `comment` opsional. Gunakan token hasil; jika ada sesi login, sertakan CSRF. |
 | Laporan | `POST /reports` menerima `target_type` (`url`/`text`), `target`, `reason`, dan `consent:true`. Simpan `reporter_token` respons untuk deduplikasi melalui `X-Reporter-Token`; laporan belum menjadi sinyal sebelum diterima Admin. |
@@ -79,3 +82,5 @@ Invoke-RestMethod "$api/analyses/$($hasil.id)" -Headers @{ 'X-Access-Token' = $h
 ```
 
 Untuk uji integrasi PostgreSQL, siapkan database disposable dengan nama berakhiran `_test`, jalankan migrasi terhadapnya, lalu set `DATABASE_URL` dan `CERNO_TEST_DATABASE_URL` ke URL database itu sebelum `pytest`. Uji OCR memakai mock untuk kegagalan deterministik, dan satu uji manual dengan Tesseract, Azurite, PostgreSQL, serta screenshot berbahasa Indonesia memeriksa jalur nyata.
+
+Dari root repo, `./scripts/dev.ps1 test` memilih `.env.testing` pada proses anak dan memastikan URL engine sesuai database tes. Suite awal memiliki satu tes integrasi lintas modul yang mencakup banyak request; jumlah test function tidak sama dengan jumlah kasus worksheet. Hasil tahap 0 tercatat di [docs/STAGE_0.md](../../docs/STAGE_0.md).

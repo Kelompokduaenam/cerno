@@ -2,6 +2,16 @@
 
 Aplikasi web berbasis AI yang membantu pengguna menilai risiko pesan, tautan, dan screenshot percakapan mencurigakan sebelum mereka mengeklik tautan, memberikan informasi sensitif, atau melakukan transaksi.
 
+## Pengembangan MVP lokal
+
+Frontend aktif menggunakan React/Vite di `apps/frontend/`; backend FastAPI di `apps/api/`. Saat ini penilaian memakai aturan dan frontend masih simulasi. Tahap 0 tersedia: setup native Windows, database development/tes terpisah, kontrak API dan pemulihan CSRF.
+
+- [Setup dan pemeriksaan lokal](docs/LOCAL_DEVELOPMENT.md).
+- [Kontrak API](docs/API_CONTRACT.md) dan [OpenAPI](docs/openapi.json).
+- [Kesepakatan AI dan serah-terima model](docs/MODEL_CONTRACT.md).
+- [Roadmap](ROADMAP.md) dan [rencana pengujian](TEST_PLAN.md).
+- [Hasil tahap 0](docs/STAGE_0.md).
+
 ## Lab 1.2: PERUMUSAN PERMASALAHAN
  
 **Ketua Kelompok: Nabila Putri Barokah - 24/541890/TK/60132** 

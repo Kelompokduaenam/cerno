@@ -5,8 +5,8 @@
 | Proyek | CERNO — *Bedakan sebelum percaya* |
 | Jenis | Rancangan arsitektur aplikasi dan catatan keputusan |
 | Status | Dokumen kerja; belum seluruh keputusan disahkan |
-| Versi | 0.14 |
-| Tanggal pembaruan | 25 September 2026 |
+| Versi | 0.15 |
+| Tanggal pembaruan | 2 Desember 2026 |
 
 > Dokumen ini menjadi sumber konteks arsitektur selama diskusi dan implementasi. Pernyataan berstatus **ditetapkan** berasal dari ruang lingkup produk atau ketentuan proyek yang sudah tercatat. **Usulan** adalah arah rancangan yang masih dapat berubah. **Terbuka** berarti membutuhkan keputusan atau pembuktian. Teknologi yang disebut dalam usulan belum berarti sudah diimplementasikan.
 
@@ -14,7 +14,9 @@
 
 CERNO adalah aplikasi web pendukung keputusan untuk menilai risiko pesan, URL, dan screenshot percakapan mencurigakan berbahasa Indonesia. Keluaran analisis berupa tingkat risiko, skor, bukti yang dapat dijelaskan, keterbatasan pemeriksaan, dan rekomendasi tindakan. Analisis dasar dapat dipakai tanpa akun; akun diperlukan untuk riwayat pribadi. Laporan anonim dimoderasi sebelum menjadi sinyal komunitas.
 
-**Bentuk arsitektur yang dipilih:** *modular monolith* berlapis, dengan komunikasi langsung antarmodul untuk alur biasa dan antrean serta worker untuk OCR. Satu database PostgreSQL dipakai bersama, tetapi tiap modul memiliki tanggung jawab atas tabelnya. Web memakai Next.js dan backend memakai Python/FastAPI. Paket layanan Azure telah dipilih sebagai rancangan, sedangkan ketersediaan layanan/kuota dan pilihan provider eksternal final masih perlu diverifikasi.
+**Bentuk arsitektur yang dipilih:** *modular monolith* berlapis, dengan komunikasi langsung antarmodul untuk alur biasa dan antrean serta worker untuk OCR. Satu database PostgreSQL dipakai bersama, tetapi tiap modul memiliki tanggung jawab atas tabelnya. Frontend MVP memakai React/TypeScript dengan Vite di `apps/frontend/`; backend memakai Python/FastAPI di `apps/api/`. Keputusan React/Vite menggantikan pilihan Next.js sebelumnya pada 2 Desember 2026. Paket Azure tetap rancangan yang menunggu verifikasi subscription kampus.
+
+**Status implementasi 2 Desember 2026:** 20 operasi API dasar, satu operasi pemulihan CSRF, migrasi PostgreSQL dan OCR lokal tersedia. Frontend masih simulasi dan belum mengintegrasikan alur produk dengan API. Skor saat ini memakai aturan `baseline-rules-v1`; model terlatih dan provider reputasi belum tersedia. Kontrak aktual: [OpenAPI](docs/openapi.json), [panduan integrasi](docs/API_CONTRACT.md), [setup lokal](docs/LOCAL_DEVELOPMENT.md), dan [kontrak model](docs/MODEL_CONTRACT.md).
 
 ## 1. Kebutuhan dan batasan
 
@@ -63,7 +65,7 @@ CERNO membantu pengguna mengambil keputusan sebelum mengeklik tautan, memberikan
 |---|---|---|
 | Tim terdiri dari tiga orang dan proyek dikerjakan dalam satu semester | Jumlah layanan dan beban operasi perlu dijaga proporsional | Ditetapkan |
 | Produk akhir akan di-*deploy* pada akun Azure departemen untuk *showcase* | Rancangan deployment harus kompatibel dengan sumber daya akun tersebut | Ditetapkan oleh modul praktikum; layanan dan kuota terbuka |
-| Prototipe wireframe saat ini dibuat dengan Next.js | Dapat menjadi dasar frontend; belum mengunci pilihan backend atau deployment akhir | Fakta repo; keputusan penggunaan ulang terbuka |
+| Wireframe lama memakai Next.js; frontend MVP tersedia sebagai React/Vite | Lanjutkan `apps/frontend/`; `wireframe/` menjadi referensi historis | Ditetapkan 2 Desember 2026 |
 | AI, jaringan, dan komputasi awan merupakan bagian dari solusi yang diajukan | Arsitektur harus menunjukkan kontribusi dan integrasi ketiganya | Ditetapkan pada konsep proyek |
 
 ### 1.6 Batas ruang lingkup
@@ -108,7 +110,7 @@ Diagram ini menunjukkan bentuk logis. Pilihan layanan Azure tercantum pada Bagia
 
 ## 3. Komponen dan alur utama
 
-**Status: batas modul dan kontrak tingkat arsitektur ditetapkan; skema request/response rinci belum diputuskan.**
+**Status: batas modul ditetapkan; kontrak implementasi lokal tersedia pada OpenAPI. Integrasi frontend dan model terlatih menyusul roadmap.**
 
 ### 3.1 Modul utama
 
@@ -148,7 +150,7 @@ Modul Analisis mengoordinasikan hasil akhir. OCR hanya mengekstrak teks; penggun
 
 ### 3.4 Kontrak API analisis tingkat arsitektur
 
-**Status: route inti dan perilaku pokok ditetapkan; bentuk JSON, detail pengiriman token, batas ukuran, dan kode error rinci masih terbuka.** Prefiks `/api/v1` adalah usulan penamaan API awal yang disetujui untuk rancangan ini; perubahan versi berikutnya memerlukan kebijakan tersendiri.
+**Status: route inti dan kontrak JSON lokal tersedia di `docs/openapi.json`; batas input, token dan perilaku error dibahas di `docs/API_CONTRACT.md`.** Prefiks `/api/v1` digunakan pada implementasi; perubahan versi berikutnya memerlukan kebijakan tersendiri.
 
 | Method dan route | Perilaku pokok |
 |---|---|
@@ -161,7 +163,7 @@ Analisis screenshot final memakai route analisis yang sama setelah tahap review;
 
 Untuk pekerjaan OCR yang belum selesai, respons penerimaan mengikuti makna HTTP `202 Accepted`; detail header dan status polling akan dirinci saat spesifikasi API dibuat. Error API dapat mengikuti format Problem Details agar bentuk kegagalan konsisten. Rujukan: [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html).
 
-Katalog route ringkas untuk seluruh kemampuan produk tercantum pada Bagian 3.6. Skema JSON rinci akan dibuat ketika implementasi tiap alur dimulai.
+Katalog route ringkas tercantum pada Bagian 3.6. OpenAPI dari kode menjadi acuan payload aktual; katalog arsitektur menjadi acuan cakupan kemampuan. Perubahan kontrak membutuhkan pembaruan snapshot dan tes terkait.
 
 ### 3.5 Autentikasi dan otorisasi
 
@@ -177,7 +179,8 @@ Katalog route ringkas untuk seluruh kemampuan produk tercantum pada Bagian 3.6. 
 - Kata sandi disimpan hanya sebagai hash **Argon2id**, tidak sebagai teks asli. [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
 - FastAPI mengelola sesi server-side dengan token acak di cookie host-only `Secure`, `HttpOnly`, `SameSite=Lax`. Server menyimpan hash token; sesi berlaku paling lama tujuh hari dan dicabut segera saat logout atau akun ditutup. Token sesi tidak disimpan di `localStorage`/`sessionStorage`. [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 - Web dan API dipublikasikan melalui satu origin, dengan API di jalur `/api/v1/...`; proses API dapat tetap berjalan terpisah secara internal. Token akses hasil anonim pada Bagian 4.3 terpisah dari cookie sesi login.
-- Setiap route privat memeriksa peran dan kepemilikan objek; akses ditolak secara default. Permintaan yang mengubah data diberi perlindungan CSRF selain atribut `SameSite`. Mekanisme CSRF konkret akan dipilih saat spesifikasi API. [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Setiap route privat memeriksa peran dan kepemilikan objek; akses ditolak secara default. Mutasi berbasis sesi memerlukan `X-CSRF-Token`. Login mengeluarkan token CSRF terikat sesi; `GET /auth/csrf` memulihkannya setelah refresh tanpa membatalkan token tab lain. Server hanya menyimpan hash token; token CSRF diturunkan melalui HMAC dengan pemisahan konteks dari token sesi acak. Jangan menaruh token sesi atau CSRF di web storage. [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
+- Server memeriksa Origin/Referer bila tersedia dan menolak Fetch Metadata cross-site untuk mutasi API dan pengambilan CSRF. Origin lokal disepakati `http://localhost:5173`; Vite meneruskan `/api` ke FastAPI pada port 8000. Klien CLI tanpa metadata browser tetap dapat mengakses API; mutasi privat tetap memerlukan cookie dan CSRF. Cookie lokal HTTP menggunakan `Secure=false` hanya di development; production memakai Secure dan satu origin HTTPS.
 - Verifikasi email dan pemulihan kata sandi direncanakan sebelum pendaftaran publik dibuka; layanan pengiriman email belum dipilih. MFA untuk Admin direncanakan sebelum layanan dibuka untuk masyarakat umum.
 
 ### 3.6 Katalog route API awal
@@ -194,6 +197,7 @@ Katalog route ringkas untuk seluruh kemampuan produk tercantum pada Bagian 3.6. 
 | Akun | `POST /auth/login` | Pengunjung | Membuat sesi login melalui cookie aman. |
 | Akun | `POST /auth/logout` | Pengguna berakun/Admin | Mencabut sesi saat ini. |
 | Akun | `GET /auth/me` | Pengguna berakun/Admin | Mengambil identitas dan peran sesi aktif. |
+| Akun | `GET /auth/csrf` | Sesi aktif | Memulihkan token CSRF setelah refresh; stabil per sesi, no-store, dan pemeriksaan origin. Tambahan 2 Desember 2026 di luar 20 operasi dasar. |
 | Riwayat | `POST /history` | Pengguna berakun/Admin | Menyimpan hasil anonim yang masih berlaku menggunakan ID hasil dan tokennya; hanya salinan teredaksi. |
 | Riwayat | `GET /history` | Pengguna berakun/Admin | Menampilkan daftar riwayat milik sendiri. |
 | Riwayat | `GET /history/{id}` | Pemilik riwayat | Menampilkan snapshot hasil tersimpan. |
@@ -306,8 +310,8 @@ Penghapusan akses harus berlaku saat data kedaluwarsa atau dihapus pengguna; pek
 
 | Bagian | Kondisi atau kandidat saat ini | Keputusan berikutnya |
 |---|---|---|
-| Frontend | Next.js dipilih; prototipe tersedia di `wireframe/`; PWA ringan disetujui setelah alur inti berjalan | Tentukan sejauh mana kode prototipe dipakai ulang dalam aplikasi produksi |
-| Backend/API | Python dengan FastAPI dipilih untuk backend modular monolith; belum ada implementasi | Tentukan struktur proyek, kontrak API rinci, dan cara menjalankan model |
+| Frontend | React/TypeScript/Vite dipilih untuk MVP; kode di `apps/frontend/`; Next.js `wireframe/` menjadi referensi | Integrasi API sesuai roadmap; PWA setelah alur inti |
+| Backend/API | Python/FastAPI modular monolith tersedia di `apps/api/`; 20 operasi dasar dan pemulihan CSRF | Integrasi UI/model dan penutupan gap pengujian |
 | Model AI dan OCR | Model risiko direncanakan berjalan di CERNO; Azure Vision Read OCR adalah kandidat | Uji kualitas, latensi, kuota, dan cara menjalankan inferensi/OCR |
 | Database | PostgreSQL dipilih; Azure Database for PostgreSQL Flexible Server digunakan jika tersedia di akun departemen | Verifikasi layanan, kuota, koneksi, dan backup 7 hari |
 | Penyimpanan screenshot | Azure Blob Storage privat dipilih untuk file sementara | Verifikasi izin akses serta konfigurasi penghapusan yang selaras dengan batas 24 jam |
@@ -317,13 +321,13 @@ Penghapusan akses harus berlaku saat data kedaluwarsa atau dihapus pengguna; pek
 
 Diagram deployment, pengelolaan rahasia, lingkungan pengembangan/produksi, CI/CD, dan pemulihan kegagalan akan dilengkapi setelah layanan Azure departemen diverifikasi. Pemisahan proses web, API, dan worker tidak mengubah status backend sebagai modular monolith: API dan worker berbagi codebase dan batas modul yang sama.
 
-**Alasan pemilihan backend:** model risiko direncanakan berjalan sebagai komponen CERNO, sehingga Python memungkinkan API dan inferensi berada dalam satu codebase tanpa layanan model terpisah hanya untuk menjembatani bahasa. FastAPI memberi validasi request dan dokumentasi OpenAPI dari deklarasi tipe; ini membantu integrasi dengan frontend Next.js. Express/TypeScript dipertimbangkan karena satu bahasa dengan frontend, tetapi akan menambah pekerjaan integrasi jika model risiko dikerjakan di Python. Rujukan: [FastAPI](https://fastapi.tiangolo.com/) dan [Express](https://expressjs.com/en/guide/using-middleware/). Pilihan ini tidak mengklaim keunggulan kinerja tanpa pengukuran.
+**Alasan pemilihan backend:** model risiko direncanakan berjalan sebagai komponen CERNO, sehingga Python memungkinkan API dan inferensi berada dalam satu codebase tanpa layanan model terpisah hanya untuk menjembatani bahasa. FastAPI memberi validasi request dan dokumentasi OpenAPI dari deklarasi tipe; ini membantu integrasi dengan frontend React/TypeScript. Express/TypeScript dipertimbangkan karena satu bahasa dengan frontend, tetapi akan menambah pekerjaan integrasi jika model risiko dikerjakan di Python. Rujukan: [FastAPI](https://fastapi.tiangolo.com/) dan [Express](https://expressjs.com/en/guide/using-middleware/). Pilihan ini tidak mengklaim keunggulan kinerja tanpa pengukuran.
 
 ### 5.1 PWA pada frontend
 
-**Status: ditetapkan oleh tim pada 25 September 2026 sebagai tahap setelah alur analisis inti.** Next.js digunakan untuk PWA ringan: manifest, ikon, dan pemasangan ke layar utama. Panduan umum boleh tersedia saat offline, sedangkan analisis tetap memerlukan koneksi ke API/model dan harus menampilkan status offline yang jelas. Versi awal tidak menggunakan push notification.
+**Status: PWA ringan ditetapkan pada 25 September 2026 sebagai tahap setelah alur analisis inti; framework frontend diperbarui menjadi React/Vite pada 2 Desember 2026.** Manifest, ikon, dan pemasangan ke layar utama mengikuti stack tersebut saat implementasi PWA dimulai. Panduan umum boleh offline; analisis tetap memerlukan API/model. Versi awal tanpa push notification.
 
-Service worker, jika digunakan untuk konten offline, hanya boleh menyimpan aset dan panduan publik. Pesan, screenshot, token, hasil analisis, riwayat, dan respons API tidak boleh disimpan di cache PWA; respons sensitif memakai kebijakan `no-store`. PWA tidak mengubah bentuk modular monolith pada backend. Rujukan: [panduan PWA Next.js](https://nextjs.org/docs/app/guides/progressive-web-apps) dan [HTTP caching MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching).
+Service worker, jika digunakan untuk konten offline, hanya boleh menyimpan aset dan panduan publik. Pesan, screenshot, token, hasil analisis, riwayat, dan respons API tidak boleh disimpan di cache PWA; respons sensitif memakai kebijakan `no-store`. PWA tidak mengubah bentuk modular monolith pada backend. Rujukan: [HTTP caching MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching).
 
 ## 6. Risiko, keputusan, dan validasi
 
@@ -347,8 +351,8 @@ Service worker, jika digunakan untuk konten offline, hanya boleh menyimpan aset 
 | KD-04 | Proses OCR langsung atau melalui antrean | Ditetapkan: antrean dan worker dari codebase yang sama | Keputusan tim 25 September 2026; produk antrean terbuka |
 | KD-05 | Model AI, OCR, dan provider reputasi | Model risiko internal dan batas data keluar ditetapkan; Safe Browsing V5 dan Azure Vision Read OCR kandidat, belum vendor final | Evaluasi kualitas, privasi, biaya, kuota, syarat, latensi |
 | KD-06 | Retensi dan persetujuan data | Ditetapkan pada Bagian 4.3–4.6; implementasi perlu validasi terhadap kemampuan Azure departemen | Keputusan tim 25 September 2026 |
-| KD-07 | Tech stack dan layanan Azure final | Next.js, Python/FastAPI, PostgreSQL, Azure Blob Storage, Azure Queue Storage, Container Apps, dan Azure Monitor/Application Insights dipilih; penerapan Azure menunggu verifikasi akun | Inventaris layanan, kuota, biaya, dan uji deployment |
-| KD-08 | Autentikasi dan hak akses | Email/kata sandi Argon2id, sesi cookie server-side tujuh hari, tiga tingkat akses, dan satu origin ditetapkan; layanan email dan mekanisme CSRF rinci terbuka | Keputusan tim 25 September 2026 |
+| KD-07 | Tech stack dan layanan Azure final | React/Vite menggantikan Next.js untuk MVP; Python/FastAPI, PostgreSQL, Blob, Queue, Container Apps dan Monitor tetap rancangan Azure; native lokal memakai Azurite/Tesseract | Keputusan frontend 2 Desember 2026; Azure menunggu verifikasi subscription |
+| KD-08 | Autentikasi dan hak akses | Argon2id, sesi cookie tujuh hari, tiga peran akses, satu origin, CSRF terikat sesi dan endpoint pemulihan tersedia; layanan email terbuka | Keputusan 25 September dan 2 Desember 2026 |
 
 Setiap keputusan final sebaiknya mencatat tanggal, opsi yang dipertimbangkan, alasan pilihan, konsekuensi, dan kondisi untuk meninjau ulang keputusan. Keputusan yang berubah tetap dipertahankan dalam riwayat, bukan ditimpa tanpa penjelasan.
 
@@ -369,8 +373,16 @@ Setiap keputusan final sebaiknya mencatat tanggal, opsi yang dipertimbangkan, al
 | 25 September 2026 | Memilih PostgreSQL, Azure Blob Storage privat, Azure Queue Storage, Azure Container Apps, serta Azure Monitor/Application Insights sebagai paket infrastruktur. | Ketersediaan dan konfigurasi pada akun Azure departemen harus diverifikasi; kebijakan retensi dan larangan log data sensitif tetap berlaku. |
 | 25 September 2026 | Menetapkan login email/kata sandi dengan Argon2id, sesi cookie server-side tujuh hari, akses Pengunjung/Pengguna/Admin, satu origin web/API, pemeriksaan kepemilikan objek, dan perlindungan CSRF. | Admin dibuat secara administratif; verifikasi email, pemulihan kata sandi, dan MFA Admin direncanakan sebelum akses publik sesuai jenisnya. |
 | 25 September 2026 | Menyusun katalog route API awal untuk analisis, OCR, akun, riwayat, feedback, laporan, dan Admin pada Bagian 3.6. | Payload, pagination, dan error per route dirinci ketika implementasi alur terkait dimulai. |
+| 2 Desember 2026 | Mengganti pilihan frontend MVP dari Next.js menjadi React/TypeScript/Vite yang sudah tersedia di apps/frontend/. | Wireframe lama menjadi referensi; hosting Azure frontend perlu diverifikasi terhadap stack baru. |
+| 2 Desember 2026 | Menetapkan setup native Windows, PostgreSQL development/tes terpisah, Azurite, Tesseract ind+eng, proxy satu origin dan kontrak OpenAPI aktual. | Setup/migrasi/smoke test terdokumentasi pada docs/LOCAL_DEVELOPMENT.md; model terlatih dan integrasi UI tetap tahap berikutnya. |
+| 2 Desember 2026 | Menetapkan pemulihan CSRF stabil per sesi dan pemeriksaan origin untuk browser. | GET /auth/csrf ditambahkan di luar katalog dasar 20 operasi; tidak mengubah skema database. |
+| 2 Desember 2026 | Menyetujui batas demo aturan versus MVP model terlatih, label biner dan kontrak metadata model, serta rencana uji 36 kasus. | Target, pembagian peran dan batas evaluasi mengikuti docs/MODEL_CONTRACT.md dan TEST_PLAN.md; hasil aktual tidak diasumsikan sudah lulus. |
 
 ## Rujukan internal
+
+- `docs/LOCAL_DEVELOPMENT.md` — setup native Windows, layanan, tes dan pemeriksaan tahap 0.
+- `docs/API_CONTRACT.md` dan `docs/openapi.json` — kontrak implementasi untuk integrasi frontend.
+- `docs/MODEL_CONTRACT.md` — label, metadata artefak dan target evaluasi awal.
 
 - `README.md` — ringkasan proyek.
 - `PRODUCT.md` — tujuan, pengguna, dan prinsip produk.

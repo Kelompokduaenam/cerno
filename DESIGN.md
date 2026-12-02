@@ -1,5 +1,15 @@
 # Design System
 
+## Status desain MVP, 2 Desember 2026
+
+Tim menetapkan React/TypeScript/Vite di `apps/frontend/` sebagai frontend MVP. Kode memakai komposisi stage/rail/sheet, ilustrasi wayang, tema hijau/amber/merah dan mode gelap. Token visual aktual berada di `apps/frontend/src/index.css`; font Inter dan Plus Jakarta Sans. Warna risiko tetap disertai label, alasan, serta keterbatasan hasil.
+
+Panel analisis, akun, OCR, riwayat, laporan dan Admin masih simulasi. Integrasi memakai kontrak `docs/API_CONTRACT.md` dan roadmap tahap 2–7; tahap 0 belum mengubah panel menjadi alur API nyata. Saat integrasi, pertahankan review/koreksi OCR, consent simpan per hasil, state loading/error/empty dan akses keyboard.
+
+Bagian berikut mencatat pedoman low-fidelity untuk `wireframe/` (Next.js) yang lebih lama. Gunakan sebagai riwayat, bukan token atau stack visual final untuk `apps/frontend/`.
+
+## Arsip pedoman wireframe low-fidelity
+
 ## Overview
 
 Wireframe low-fidelity untuk memvalidasi arsitektur informasi, urutan tugas, dan kelengkapan state CERNO sebelum desain visual final. Pengguna membukanya pada laptop atau ponsel di lingkungan sehari-hari, sering kali dalam keadaan ragu atau tertekan setelah menerima pesan mencurigakan; tampilan terang, tenang, dan sangat terstruktur membantu mereka memeriksa informasi tanpa distraksi.
