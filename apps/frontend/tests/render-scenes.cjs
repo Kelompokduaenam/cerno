@@ -1,6 +1,6 @@
 // Offline static scene harness. Transpiles the real TSX and uses a tiny markup renderer;
 // auth and hooks are fixtures, so this is not an end-to-end React/API test.
-const fs=require('node:fs'); const path=require('node:path'); const ts=require('typescript');
+const fs=require('node:fs'); const path=require('node:path'); const ts=require('./helpers/compiler.cjs');
 const root=path.resolve(__dirname,'..'); const out=process.argv[2]; if(!out) throw new Error('Usage: node tests/render-scenes.cjs <output-directory>'); fs.mkdirSync(out,{recursive:true});
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const fragment=Symbol('fragment'); const jsx=(tag,props)=>({tag,props:props||{}});
