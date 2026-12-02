@@ -1,38 +1,39 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Sheet from "../Sheet";
 import { Button } from "../Button";
-
-type FieldErrors = Partial<Record<"name" | "email" | "password", string>>;
-
+import { useAuth } from "../../auth/AuthProvider";
+import { api } from "../../lib/api";
 export default function LoginSheet({ onClose }: { onClose: () => void }) {
+  const auth = useAuth();
   const [register, setRegister] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [notice, setNotice] = useState("");
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const next: FieldErrors = {};
-    if (register && !name.trim()) next.name = "Masukkan nama Anda.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = "Masukkan alamat email yang valid.";
-    if (password.length < 8) next.password = "Kata sandi minimal 8 karakter.";
-    setErrors(next);
-    setNotice(Object.keys(next).length === 0 ? `Formulir ${register ? "pendaftaran" : "masuk"} sudah valid. Ini masih simulasi; akun belum ${register ? "dibuat" : "dimasuki"}.` : "Periksa kembali bagian yang ditandai.");
+  const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
+  const [error, setError] = useState(""); const [pending, setPending] = useState(false);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (inFlight.current) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || password.length < 8 || password.length > 256) { setError("Masukkan email valid dan kata sandi 8–256 karakter."); return; }
+    inFlight.current = true; setPending(true); setError(""); let created = false;
+    try {
+      if (register) { await api("/auth/register", { method: "POST", body: JSON.stringify({ email: email.trim(), password }) }); created = true; }
+      await auth.login(email.trim(), password);
+      if (mounted.current) { setPassword(""); onClose(); }
+    } catch (cause) {
+      if (created) { setRegister(false); setError("Akun berhasil dibuat, silakan masuk. Login otomatis belum berhasil."); }
+      else setError(cause instanceof Error ? cause.message : "Permintaan gagal. Coba lagi.");
+      setPassword("");
+    } finally { inFlight.current = false; setPending(false); }
   };
-  const switchMode = () => { setRegister(!register); setErrors({}); setNotice(""); };
-
-  return <Sheet title={register ? "Buat akun CERNO" : "Masuk ke CERNO"} eyebrow="Simulasi formulir" onClose={onClose}>
-    <div className="auth-intro"><span className="mini-mark">C</span><p>Isi formulir untuk mencoba alur. Data belum dikirim atau disimpan.</p></div>
+  return <Sheet title={register ? "Buat akun CERNO" : "Masuk ke CERNO"} eyebrow="Akun pribadi" onClose={onClose}>
+    <div className="auth-intro"><span className="mini-mark">C</span><p>Akun diperlukan untuk menyimpan dan melihat riwayat. Analisis dapat digunakan tanpa akun.</p></div>
     <form onSubmit={submit} noValidate>
-      {register && <><label className="field-label" htmlFor="name">Nama</label><input id="name" className="field" autoComplete="name" value={name} onChange={(e) => { setName(e.target.value); setErrors({ ...errors, name: undefined }); }} aria-invalid={!!errors.name} aria-describedby={errors.name ? "name-error" : undefined} />{errors.name && <p className="field-error" id="name-error">{errors.name}</p>}</>}
-      <label className="field-label" htmlFor="email">Email</label><input id="email" type="email" className="field" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); setErrors({ ...errors, email: undefined }); }} aria-invalid={!!errors.email} aria-describedby={errors.email ? "email-error" : undefined} placeholder="nama@email.com" />{errors.email && <p className="field-error" id="email-error">{errors.email}</p>}
-      <label className="field-label" htmlFor="password">Kata sandi</label><input id="password" type="password" className="field" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={(e) => { setPassword(e.target.value); setErrors({ ...errors, password: undefined }); }} aria-invalid={!!errors.password} aria-describedby={errors.password ? "password-error" : undefined} placeholder="Minimal 8 karakter" />{errors.password && <p className="field-error" id="password-error">{errors.password}</p>}
-      {notice && <p className={Object.keys(errors).length ? "form-notice form-notice--error" : "form-notice"} role="status">{notice}</p>}
-      <Button type="submit" className="button--full">{register ? "Periksa formulir daftar →" : "Periksa formulir masuk →"}</Button>
+      <label className="field-label" htmlFor="email">Email</label><input id="email" type="email" className="field" autoComplete="email" maxLength={320} value={email} onChange={e => setEmail(e.target.value)} disabled={pending} />
+      <label className="field-label" htmlFor="password">Kata sandi</label><input id="password" type="password" className="field" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} disabled={pending} />
+      {error && <p className="form-notice form-notice--error" role="alert">{error}</p>}
+      <Button type="submit" className="button--full" disabled={pending}>{pending ? "Memproses…" : register ? "Daftar dan masuk →" : "Masuk →"}</Button>
     </form>
-    <p className="auth-switch">{register ? "Sudah punya akun?" : "Belum punya akun?"} <button onClick={switchMode}>{register ? "Masuk" : "Daftar"}</button></p>
+    <p className="auth-switch">{register ? "Sudah punya akun?" : "Belum punya akun?"} <button disabled={pending} onClick={() => { setRegister(!register); setError(""); setPassword(""); }}>{register ? "Masuk" : "Daftar"}</button></p>
   </Sheet>;
 }

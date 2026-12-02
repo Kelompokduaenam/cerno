@@ -1,3 +1,4 @@
+import { useAuth } from "../auth/AuthProvider";
 import { Icon } from "./Icon";
 import type { InputMode, SheetName } from "../types";
 
@@ -10,6 +11,7 @@ const modeItems: { mode: InputMode; icon: string; short: string; label: string }
 export default function Rail({ mode, setMode, openSheet, dark, onToggleTheme }: {
   mode: InputMode; setMode: (m: InputMode) => void; openSheet: (s: SheetName) => void; dark: boolean; onToggleTheme: (button: HTMLButtonElement) => void;
 }) {
+  const auth = useAuth();
   const actions = [
     { icon: "flag", label: "Lapor anonim", sheet: "report" as SheetName },
     { icon: "clock", label: "Riwayat", sheet: "history" as SheetName },
@@ -24,7 +26,7 @@ export default function Rail({ mode, setMode, openSheet, dark, onToggleTheme }: 
         </button>
       ))}
       <span className="rail-divider" />
-      {actions.map((item) => (
+      {actions.filter(item => item.sheet !== "admin" || (auth.status === "authenticated" && auth.user?.role === "admin")).map((item) => (
         <button key={item.label} onClick={() => openSheet(item.sheet)} aria-label={item.label} data-tip={item.label}><Icon name={item.icon} /></button>
       ))}
       <button onClick={(event) => onToggleTheme(event.currentTarget)} aria-label={dark ? "Gunakan mode terang" : "Gunakan mode gelap"} data-tip={dark ? "Mode terang" : "Mode gelap"}><Icon name={dark ? "sun" : "moon"} /></button>

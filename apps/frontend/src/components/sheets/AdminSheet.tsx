@@ -5,7 +5,7 @@ import { StatusChip } from "../StatusChip";
 export default function AdminSheet({ onClose }: { onClose: () => void }) {
   const [queue, setQueue] = useState(["CRN-R821", "CRN-R819", "CRN-R808"]);
   return <Sheet title="Pusat operasi" eyebrow="Admin · data tersamarkan" onClose={onClose} wide>
-    <div className="admin-kpis">
+    <p className="form-notice" role="status">Data dan aksi panel ini masih simulasi. Keputusan moderasi belum dikirim atau disimpan ke server.</p><div className="admin-kpis">
       {[["12.480", "Analisis minggu ini", "+18%"], ["2.108", "Risiko tinggi", "16,8%"], ["1,8 dtk", "Respons rata-rata", "Normal"], ["38", "Laporan menunggu", "Perlu tinjau"]].map(([value, label, delta]) => <article key={label}><span>{label}</span><strong>{value}</strong><small>{delta}</small></article>)}
     </div>
     <div className="admin-grid">
