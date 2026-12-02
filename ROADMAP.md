@@ -1,6 +1,6 @@
 # Roadmap CERNO sampai MVP berjalan di lokal
 
-Tanggal penyusunan: 27 November 2026. Status: rencana kerja untuk ditinjau tim.
+Tanggal penyusunan: 27 November 2026. Status: keputusan tahap 0 disetujui; integrasi frontend dilanjutkan.
 
 Pembaruan 28 November 2026: menambahkan persiapan sesi testing minggu depan dan rujukan ke TEST_PLAN.md.
 
@@ -20,7 +20,7 @@ Roadmap ini mengurutkan pekerjaan berdasarkan dependensi. Nomor tahap menunjukka
 | [ARCHITECTURE.md](ARCHITECTURE.md) v0.15 | Modular monolith, katalog 20 operasi dasar + pemulihan CSRF, sesi cookie, Admin, batas data keluar dan retensi; keputusan React/Vite terbaru. |
 | [PRODUCT.md](PRODUCT.md) | Penilaian risiko berbahasa Indonesia, bukti yang dapat dipahami, rekomendasi, dan privasi. |
 | [Panduan backend](apps/api/README.md) dan kode `apps/api/` | Kemampuan yang sudah tersedia serta batas implementasi lokal. |
-| Kode `apps/frontend/` | React/Vite, proxy `/api`, komponen UI yang sudah ada, dan simulasi yang masih perlu diganti. |
+| Kode `apps/frontend/` | React/Vite, proxy `/api`, komponen UI yang sudah ada, dan integrasi analisis/OCR/riwayat/komunitas/Admin. |
 | PDF `W11_21_Smart Bill 3.pdf`, 16 halaman | Struktur worksheet: profil operasional, estimasi/alokasi, test case, prosedur manual/otomatis, dan tiga karakteristik kualitas. Implementasinya mengikuti CERNO melalui [TEST_PLAN.md](TEST_PLAN.md). |
 
 PDF memuat beberapa generasi rancangan. Gunakan bagian keputusan arsitektur dan `ARCHITECTURE.md` untuk menyelesaikan perbedaan: tiga anggota tim, satu peran Admin untuk moderasi, sesi cookie, serta Azure Queue Storage. Contoh Service Bus, JWT, route API lama, bobot skor, atau tim 4–5 orang pada analisis mendalam tidak otomatis menjadi keputusan implementasi.
@@ -31,7 +31,7 @@ Pengguna menyetujui React/Vite pada 2 Desember 2026; ARCHITECTURE.md v0.15 menca
 
 | Bagian | Sudah ada | Pekerjaan tersisa |
 |---|---|---|
-| Frontend | React, TypeScript, Vite, Tailwind, UI analisis dan panel akun/OCR/riwayat/laporan/Admin | Masih memakai `mockAnalyze`, teks OCR contoh, formulir simulasi, dan angka Admin statis. |
+| Frontend | React, TypeScript, Vite, Tailwind, UI analisis dan panel akun/OCR/riwayat/laporan/Admin | Integrasi API analisis, OCR nyata dengan review, simpan/detail/hapus riwayat, feedback, laporan dan Admin tersedia di branch `frontend-integration`. Model terlatih dan uji MVP lengkap masih menunggu tahap AI/8. |
 | Backend | FastAPI, 20 operasi API, model SQLAlchemy, migrasi Alembic, cookie sesi, CSRF, riwayat, laporan, feedback, moderasi | Audit kontrak dan perilaku saat browser benar-benar memakai API; tambah adapter model, metadata evaluasi, dan pengujian yang belum tercakup. |
 | AI risiko | Aturan awal `baseline-rules-v1` | Repo belum memuat pipeline training, dataset terkurasi, atau artefak model terlatih. |
 | URL | Ekstraksi, beberapa ciri leksikal, adapter reputasi yang belum dikonfigurasi | Normalisasi yang konsisten, model URL, pengujian ekstraksi, dan integrasi reputasi jika akses tersedia. |
@@ -65,14 +65,14 @@ Pengguna menyetujui React/Vite pada 2 Desember 2026; ARCHITECTURE.md v0.15 menca
 
 | Tahap | Fokus | Prasyarat | Penanggung jawab usulan |
 |---|---|---|---|
-| 0 | Selesai 2 Desember: keputusan, lingkungan, kontrak dan recovery CSRF | Bukti docs/STAGE_0.md; frontend produk/AI belum terintegrasi | Galang; Nabila/Farand memakai kontrak serah-terima |
-| 1 | Kurasi dataset dan kunci evaluasi | Tahap 0 | Farand; Nabila/Galang membantu anotasi |
-| 2 | Hubungkan analisis teks/URL ke UI memakai aturan sementara | Tahap 0; tidak menunggu training | Galang + Nabila |
-| 3 | Latih model teks dan URL, evaluasi, siapkan artefak | Tahap 1; berjalan bersamaan tahap 2 dan 4 | Farand |
-| 4 | Hubungkan akun, sesi, dan riwayat | Tahap 2 menghasilkan hasil/token nyata | Galang + Nabila |
-| 5 | Hubungkan OCR, evaluasi, dan perbaiki ketahanan worker | Tahap 2 dan lingkungan OCR tahap 0 | Galang + Farand; Nabila menangani UI |
-| 6 | Gabungkan model dengan risk engine dan penjelasan | Tahap 3 lolos evaluasi; kontrak tahap 2 stabil | Farand + Galang; Nabila memetakan hasil |
-| 7 | Hubungkan laporan, feedback, dan Admin | Tahap 4; finalisasi sinyal setelah tahap 6 | Galang + Nabila; Farand meninjau sinyal |
+| 0 | Selesai 2 Desember: keputusan, lingkungan, kontrak dan recovery CSRF | Bukti docs/STAGE_0.md; frontend produk/AI belum terintegrasi | Galang; Farand/Nabila memakai kontrak serah-terima |
+| 1 | Kurasi dataset dan kunci evaluasi | Tahap 0 | Farand + Nabila; Galang membantu review kontrak |
+| 2 | Hubungkan analisis teks/URL ke UI memakai aturan sementara | Tahap 0; tidak menunggu training | Galang |
+| 3 | Latih model teks dan URL, evaluasi, siapkan artefak | Tahap 1; berjalan bersamaan tahap 2 dan 4 | Farand + Nabila |
+| 4 | Hubungkan akun, sesi, dan riwayat | Tahap 2 menghasilkan hasil/token nyata | Galang |
+| 5 | Hubungkan OCR, evaluasi, dan perbaiki ketahanan worker | Tahap 2 dan lingkungan OCR tahap 0 | Galang menangani UI/integrasi; Farand + Nabila mengevaluasi OCR |
+| 6 | Gabungkan model dengan risk engine dan penjelasan | Tahap 3 lolos evaluasi; kontrak tahap 2 stabil | Farand + Nabila pada model; Galang pada API/UI |
+| 7 | Hubungkan laporan, feedback, dan Admin | Tahap 4; finalisasi sinyal setelah tahap 6 | Galang; Farand + Nabila meninjau sinyal |
 | 8 | Uji aplikasi lengkap, perbaikan, dan paket MVP lokal | Tahap 4–7 selesai | Seluruh tim |
 
 ```mermaid
@@ -103,8 +103,8 @@ Testing mulai pada setiap tahap, bukan menunggu tahap 8. Sesi minggu depan menil
 | Waktu | Pekerjaan prioritas | Keluaran | PIC usulan |
 |---|---|---|---|
 | H-5 | Audit lingkungan tahap 0; tinjau profil penggunaan dan 36 kasus dalam TEST_PLAN; tentukan kandidat versi dan data uji | Lingkungan hidup, rencana uji, daftar gap serta risiko | Galang + seluruh tim |
-| H-4 | Selesaikan tahap 2 teks/URL; siapkan kasus positif/negatif dan bukti API. Farand mulai/lanjutkan dataset dan baseline tahap 1/3 | Analisis dari UI memakai API; hasil aturan dan AI dibedakan | Galang + Nabila; Farand pada AI |
-| H-3 | Prioritaskan tahap 4 sesi/CSRF/riwayat dan tahap 5 upload–review OCR. Siapkan Admin, laporan dan feedback yang akan diuji | Alur lintas modul; bug penghambat tercatat | Galang + Nabila + Farand |
+| H-4 | Selesaikan tahap 2 teks/URL; siapkan kasus positif/negatif dan bukti API. Farand mulai/lanjutkan dataset dan baseline tahap 1/3 | Analisis dari UI memakai API; hasil aturan dan AI dibedakan | Galang; Farand pada AI |
+| H-3 | Prioritaskan tahap 4 sesi/CSRF/riwayat dan tahap 5 upload–review OCR. Siapkan Admin, laporan dan feedback yang akan diuji | Alur lintas modul; bug penghambat tercatat | Galang + Farand |
 | H-2 | Integrasikan model yang sudah memenuhi evaluasi tahap 6; sambungkan tahap 7 yang masuk sesi. Jalankan smoke test dan rehearsal | Daftar READY/BLOCKED per kasus; data, model dan perangkat tercatat | Seluruh tim |
 | H-1 | Bekukan commit, environment, model dan hasil yang diharapkan; periksa database tes, screenshot/trace, reset fixture, serta kapasitas waktu | Paket pengujian yang dapat diulang dan keputusan mulai uji | Galang mengoordinasikan |
 | H | Jalankan sesi 120 menit sesuai TEST_PLAN, catat hasil/bukti/bug dan pengukuran kualitas | Laporan aktual, daftar gagal/terhambat, prioritas perbaikan | Tiga penguji |
@@ -159,6 +159,8 @@ Keluaran: [setup lokal](docs/LOCAL_DEVELOPMENT.md), [kontrak API](docs/API_CONTR
 
 ### Tahap 2. Integrasi analisis teks dan URL dari browser
 
+Pembaruan 2 Desember 2026 (`frontend-integration`): Integrasi POST/GET analisis, hasil backend lengkap, pemetaan risiko dari backend, serta buka ulang dengan token fragment tersedia. Penilai masih baseline aturan.
+
 **Pekerjaan frontend/backend**
 
 - Buat penghubung API bersama, tipe request/response, dan pemetaan error. Ganti timer/hasil `mockAnalyze` dengan `POST /analyses`.
@@ -195,7 +197,7 @@ Keluaran: [setup lokal](docs/LOCAL_DEVELOPMENT.md), [kontrak API](docs/API_CONTR
 
 ### Tahap 4. Akun, sesi, dan riwayat
 
-Pembaruan 2 Desember 2026 (branch frontend-auth): registrasi/login otomatis, state sesi bersama, refresh/CSRF, logout, sinkronisasi tab dan daftar riwayat API sudah diintegrasikan. Satu build dan satu smoke browser lulus; lihat apps/frontend/README.md untuk batas bukti. Tahap 4 belum seluruhnya selesai karena simpan/detail/hapus riwayat dan kelanjutan hasil anonim setelah login tetap menyusul. Tabel 36 kasus TEST_PLAN tidak otomatis berubah menjadi PASS.
+Pembaruan 2 Desember 2026: registrasi/login, sesi/CSRF/logout dan daftar riwayat berasal dari `frontend-auth`. Branch `frontend-integration` menambahkan simpan eksplisit, kelanjutan simpan setelah login, detail snapshot tanpa menghitung ulang, serta hapus dengan konfirmasi. Bukti verifikasi dicatat di apps/frontend/README.md; tabel 36 kasus TEST_PLAN tidak otomatis menjadi PASS.
 
 **Pekerjaan frontend/backend**
 
@@ -211,6 +213,8 @@ Pembaruan 2 Desember 2026 (branch frontend-auth): registrasi/login otomatis, sta
 - Akun kedua dan pengunjung gagal mengakses riwayat akun pertama; logout benar-benar mencabut sesi di server.
 
 ### Tahap 5. OCR dari browser dan ketahanan worker
+
+Pembaruan 2 Desember 2026 (`frontend-integration`): UI upload eksplisit, polling terbatas 2 menit, lanjut cek status, review/koreksi dan analisis memakai ID/token job tersedia. Evaluasi akurasi OCR, ketahanan worker lanjutan dan pengukuran dataset tetap pekerjaan terpisah.
 
 **Pekerjaan frontend/backend/AI**
 
@@ -246,6 +250,8 @@ Pembaruan 2 Desember 2026 (branch frontend-auth): registrasi/login otomatis, sta
 - Model, aturan, dan hasil gabungan memiliki evaluasi terpisah pada test terkunci. UI menampilkan status AI sebenarnya.
 
 ### Tahap 7. Laporan, feedback, dan Admin
+
+Pembaruan 2 Desember 2026 (`frontend-integration`): Form laporan anonim dengan consent/deduplikasi, feedback hasil aktif, dashboard/daftar/detail/keputusan moderasi dengan alasan/audit, feedback dan metadata penilai terintegrasi. Verifikasi sinyal pada risk engine AI final menunggu tahap 6.
 
 **Pekerjaan frontend/backend**
 
@@ -313,18 +319,18 @@ Jika target belum tercapai, tandai kandidat MVP belum lulus pada bagian terkait 
 
 ## 7. Susunan pekerjaan untuk tiga anggota
 
-Pembagian ini mengikuti peran pada PDF halaman 1 dan merupakan usulan, bukan klaim penugasan yang sudah disetujui.
+Pembaruan penugasan sesuai keputusan pengguna 2 Desember 2026: Galang mengambil alih seluruh integrasi frontend Nabila; Nabila membantu Farand pada data dan AI.
 
 | Anggota | Fokus utama | Titik serah terima |
 |---|---|---|
-| Galang | Fondasi lokal, kontrak/API, integrasi, sesi/riwayat, ketahanan/retensi, dokumentasi dan koordinasi | Kontrak untuk frontend/AI; backend yang bisa diuji bersama; review integrasi dan bukti tes. |
-| Nabila | Integrasi UI React/Vite, state/error, visualisasi hasil, OCR review, riwayat, panel laporan/Admin, uji penggunaan | Komponen menggunakan data API dan label risiko yang sesuai produk; daftar masalah UI dari pengujian. |
+| Galang | Fondasi lokal, backend/API, seluruh integrasi frontend, sesi/riwayat, OCR UI, komunitas/Admin, dokumentasi dan koordinasi | Kontrak untuk frontend/AI; backend yang bisa diuji bersama; review integrasi dan bukti tes. |
+| Nabila | Membantu Farand dalam kurasi/anotasi data, training dan evaluasi model teks/URL serta pengukuran OCR | Dataset dan hasil evaluasi yang ditinjau bersama Farand; integrasi frontend diambil alih Galang. |
 | Farand | Dataset/anotasi, training teks/URL, evaluasi, artefak inferensi, pengukuran OCR dan kesiapan runtime model | Artefak beserta manifest, laporan metrik, kontrak inferensi, dan hasil pengukuran pada CPU lokal. |
 
 Urutan per kelompok pekerjaan:
 
 1. **Mulai bersama:** tahap 0; pilih target evaluasi dan kontrak sebelum membagi kode.
-2. **Dua jalur:** Farand mengerjakan tahap 1–3; Galang/Nabila mengerjakan tahap 2 lalu tahap 4. Semua anggota membantu review label dan contoh pesan sah.
+2. **Dua jalur:** Farand mengerjakan tahap 1–3; Galang mengerjakan tahap 2 lalu tahap 4. Semua anggota membantu review label dan contoh pesan sah.
 3. **Integrasi berikutnya:** tahap 5 dapat berjalan ketika data OCR siap; tahap 6 dimulai ketika artefak model lulus evaluasi. Persiapkan panel tahap 7 di sela integrasi.
 4. **Tutup bersama:** selesaikan tahap 7, lalu tahap 8. Jangan memperkirakan tanggal final sebelum tim menilai jumlah data yang masih perlu dianotasi dan kapasitas mingguan.
 

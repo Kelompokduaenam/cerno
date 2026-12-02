@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import Guardian from "./Guardian";
-import { RISK_COPY } from "../lib/mockAnalysis";
-import type { MockAnalysis } from "../lib/mockAnalysis";
+import { RISK_COPY } from "../lib/contracts";
+import type { Analysis } from "../lib/contracts";
 import type { GuardianState, Risk } from "../types";
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   risk: Risk;
   score: number;
   parallax: { x: number; y: number };
-  analysis: MockAnalysis | null;
+  analysis: Analysis | null;
 };
 
 export default function CenterStage({ guardian, isResult, risk, score, parallax, analysis }: Props) {
@@ -19,13 +19,13 @@ export default function CenterStage({ guardian, isResult, risk, score, parallax,
       {isResult && (
         <div className="risk-heading">
           <span className="risk-icon">{risk === "safe" ? "✓" : "!"}</span>
-          <div><span>SIMULASI ANALISIS</span><h1>{RISK_COPY[risk]}</h1></div>
+          <div><span>HASIL ANALISIS</span><h1>{RISK_COPY[risk]}</h1></div>
         </div>
       )}
       <div className="guardian-wrap">
-        {isResult && analysis && analysis.findings.length > 0 && (
-          <div className="evidence-cloud" aria-label="Pola yang ditemukan pada simulasi">
-            {analysis.findings.slice(0, 4).map((item, index) => (
+        {isResult && analysis && analysis.evidence.length > 0 && (
+          <div className="evidence-cloud" aria-label="Pola yang ditemukan pada masukan">
+            {analysis.evidence.slice(0, 4).map((item, index) => (
               <span key={item.title} style={{ "--i": index } as CSSProperties}>
                 <i>!</i>{item.title}
               </span>

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { api, ApiError } from "../lib/api";
 export type User = { id: string; email: string; role: "user" | "admin" };
 type State = { status: "checking" | "anonymous" | "authenticated" | "error"; user: User | null; error: string };
-type Auth = State & { refresh: () => Promise<void>; login: (email: string, password: string) => Promise<void>; logout: () => Promise<void>; privateGet: <T>(path: string, signal?: AbortSignal) => Promise<T> };
+type Auth = State & { mutate: <T>(path: string, options: RequestInit) => Promise<T>; refresh: () => Promise<void>; login: (email: string, password: string) => Promise<User>; logout: () => Promise<void>; privateGet: <T>(path: string, signal?: AbortSignal) => Promise<T> };
 const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>({ status: "checking", user: null, error: "" });
@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const result = await api<{ user: User; csrf_token: string }>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
       if (generation !== epoch.current) throw new Error("Sesi berubah. Periksa kembali akun.");
       csrf.current = result.csrf_token; setState({ status: "authenticated", user: result.user, error: "" }); channel.current?.postMessage("changed");
+      return result.user;
     } finally { busy.current = false; }
   };
   const logout = async () => {
@@ -68,6 +69,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { return await api<T>(path, { signal }); }
     catch (error) { if (error instanceof ApiError && error.status === 401) { epoch.current++; clear(); } throw error; }
   };
-  return <Context.Provider value={{ ...state, refresh, login, logout, privateGet }}>{children}</Context.Provider>;
+  const mutate = async <T,>(path: string, options: RequestInit): Promise<T> => {
+    const generation = epoch.current;
+    const send = () => api<T>(path, { ...options, headers: { ...options.headers, "X-CSRF-Token": csrf.current } });
+    try {
+      try { return await send(); }
+      catch (error) {
+        if (!(error instanceof ApiError && error.status === 403 && error.title === "CSRF tidak valid")) throw error;
+        const recovered = await api<{ csrf_token: string }>("/auth/csrf", { signal: options.signal });
+        if (generation !== epoch.current) throw new DOMException("Sesi berubah", "AbortError");
+        csrf.current = recovered.csrf_token;
+        return await send();
+      }
+    } catch (error) {
+      if (generation === epoch.current && error instanceof ApiError && error.status === 401) { epoch.current++; clear(); }
+      throw error;
+    }
+  };
+  return <Context.Provider value={{ ...state, refresh, login, logout, privateGet, mutate }}>{children}</Context.Provider>;
 }
 export function useAuth() { const auth = useContext(Context); if (!auth) throw new Error("AuthProvider required"); return auth; }

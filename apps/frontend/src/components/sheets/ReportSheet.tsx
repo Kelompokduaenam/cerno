@@ -1,47 +1,34 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import Sheet from "../Sheet";
-import { Icon } from "../Icon";
 import { Button } from "../Button";
-
-type ReportErrors = Partial<Record<"target" | "reason" | "consent", string>>;
-
+import { api } from "../../lib/api";
+import { messageOf } from "../../lib/contracts";
+// Memory only: intentionally lost on refresh; never identifies the logged-in account.
+let reporterToken = "";
+type Receipt = { id: string; status: string; reporter_token: string; duplicate: boolean; message: string };
 export default function ReportSheet({ onClose }: { onClose: () => void }) {
-  const [type, setType] = useState<"url" | "text">("url");
-  const [target, setTarget] = useState("");
-  const [reason, setReason] = useState("");
-  const [consent, setConsent] = useState(false);
-  const [errors, setErrors] = useState<ReportErrors>({});
-  const [ready, setReady] = useState(false);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const next: ReportErrors = {};
-    if (type === "url") {
-      try {
-        const url = new URL(target.trim());
-        if (!["http:", "https:"].includes(url.protocol) || !url.hostname) throw new Error("invalid");
-      } catch { next.target = "Masukkan URL lengkap yang diawali http:// atau https://."; }
-    } else if (target.trim().length < 10) next.target = "Teks pesan minimal 10 karakter.";
-    if (reason.trim().length < 10) next.reason = "Jelaskan alasan laporan dalam minimal 10 karakter.";
-    if (!consent) next.consent = "Persetujuan diperlukan untuk melanjutkan.";
-    setErrors(next);
-    if (Object.keys(next).length === 0) setReady(true);
+  const [type, setType] = useState("text"); const [target, setTarget] = useState(""); const [reason, setReason] = useState("");
+  const [consent, setConsent] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const controller = useRef<AbortController | null>(null); const flight = useRef(false);
+  useEffect(() => () => controller.current?.abort(), []);
+  const send = async () => {
+    if (flight.current || !consent || target.trim().length < 10 || reason.trim().length < 10) return;
+    flight.current = true; setBusy(true); setError(""); const abort = new AbortController(); controller.current = abort;
+    try {
+      const result = await api<Receipt>("/reports", { method: "POST", signal: abort.signal, headers: reporterToken ? { "X-Reporter-Token": reporterToken } : {}, body: JSON.stringify({ target_type: type, target: target.trim(), reason: reason.trim(), consent }) });
+      if (!abort.signal.aborted) { reporterToken = result.reporter_token; setReceipt(result); setTarget(""); setReason(""); }
+    } catch (e) { if (!abort.signal.aborted) setError(messageOf(e)); }
+    finally { flight.current = false; if (!abort.signal.aborted) setBusy(false); }
   };
-
-  return <Sheet title="Laporkan secara anonim" eyebrow="Simulasi formulir" onClose={onClose}>
-    {ready ? <div className="success-state"><span><Icon name="check" size={28} /></span><h3>Formulir laporan siap</h3><p>Validasi berhasil. Laporan belum dikirim karena pengiriman akan dihubungkan pada tahap integrasi.</p><Button onClick={() => setReady(false)}>Ubah laporan</Button></div> : <form onSubmit={submit} noValidate>
-      <div className="segmented" role="group" aria-label="Jenis laporan"><button type="button" aria-pressed={type === "url"} className={type === "url" ? "selected" : ""} onClick={() => { setType("url"); setTarget(""); setErrors({}); }}>URL</button><button type="button" aria-pressed={type === "text"} className={type === "text" ? "selected" : ""} onClick={() => { setType("text"); setTarget(""); setErrors({}); }}>Teks pesan</button></div>
-      <label className="field-label" htmlFor="report-value">{type === "url" ? "Alamat URL" : "Salin teks pesan"}</label>
-      {type === "url" ? <input id="report-value" className="field" value={target} onChange={(e) => { setTarget(e.target.value); setErrors({ ...errors, target: undefined }); }} aria-invalid={!!errors.target} aria-describedby={errors.target ? "report-target-error" : undefined} placeholder="https://contoh.info" /> : <textarea id="report-value" className="textarea" rows={5} value={target} onChange={(e) => { setTarget(e.target.value); setErrors({ ...errors, target: undefined }); }} aria-invalid={!!errors.target} aria-describedby={errors.target ? "report-target-error" : undefined} placeholder="Tempel teks tanpa data pribadi…" />}
-      {errors.target && <p className="field-error" id="report-target-error">{errors.target}</p>}
-      <label className="field-label" htmlFor="report-reason">Alasan laporan</label>
-      <textarea id="report-reason" className="textarea" rows={3} value={reason} onChange={(e) => { setReason(e.target.value); setErrors({ ...errors, reason: undefined }); }} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? "report-reason-error" : undefined} placeholder="Ceritakan hal yang membuat Anda ragu…" />
-      {errors.reason && <p className="field-error" id="report-reason-error">{errors.reason}</p>}
-      <label className="check-row"><input type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); setErrors({ ...errors, consent: undefined }); }} aria-invalid={!!errors.consent} aria-describedby={errors.consent ? "report-consent-error" : undefined} /> <span>Saya setuju bahan ini ditinjau untuk melindungi komunitas.</span></label>
-      {errors.consent && <p className="field-error" id="report-consent-error">{errors.consent}</p>}
-      <div className="neutral-note"><Icon name="shield" /><p>Simulasi ini belum mengirim laporan. Hapus data pribadi sebelum tahap pengiriman tersedia.</p></div>
-      <Button type="submit" className="button--full">Periksa formulir laporan →</Button>
+  return <Sheet title="Laporkan indikasi penipuan" eyebrow="Laporan anonim" onClose={onClose}>
+    {receipt ? <div className="success-state"><h3>{receipt.duplicate ? "Laporan duplikat dikenali" : "Laporan diterima"}</h3><p>{receipt.message}</p><p>ID: {receipt.id}</p><p>Status penerimaan: {receipt.status}. Keputusan moderasi belum diberikan melalui pengiriman ini.</p><Button onClick={() => { setReceipt(null); setConsent(false); }}>Buat laporan lain</Button></div> : <form onSubmit={e => { e.preventDefault(); void send(); }}>
+      <p>Versi teredaksi ditinjau Admin. Laporan belum menjadi sinyal komunitas sebelum diterima melalui moderasi.</p>
+      <label className="field-label" htmlFor="report-type">Jenis laporan</label><select className="field" id="report-type" value={type} onChange={e => setType(e.target.value)} disabled={busy}><option value="text">Pesan teks</option><option value="url">URL</option></select>
+      <label className="field-label" htmlFor="report-target">{type === "text" ? "Pesan yang dilaporkan" : "URL yang dilaporkan"}</label><textarea id="report-target" className="textarea" minLength={10} maxLength={5000} required value={target} onChange={e => setTarget(e.target.value)} disabled={busy} />
+      <label className="field-label" htmlFor="report-reason">Alasan (minimal 10 karakter)</label><textarea id="report-reason" className="textarea" minLength={10} maxLength={2000} required value={reason} onChange={e => setReason(e.target.value)} disabled={busy} />
+      <label className="consent-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy} required /> Saya menyetujui penggunaan versi teredaksi untuk moderasi.</label>
+      {error && <p className="form-notice form-notice--error" role="alert">{error}</p>}
+      <Button type="submit" className="button--full" disabled={busy || !consent || target.trim().length < 10 || reason.trim().length < 10}>{busy ? "Mengirim…" : "Kirim laporan"}</Button>
     </form>}
   </Sheet>;
 }
