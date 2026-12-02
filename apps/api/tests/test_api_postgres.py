@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from app.auth.models import User
 from app.analysis.models import Analysis, HistoryItem
-from app.db import SessionLocal, utcnow
+from app.db import SessionLocal, engine, utcnow
 from app.main import app
 from app.ocr.infrastructure.models import OcrJob
 from app.security import hash_password, hash_token
@@ -18,7 +18,10 @@ from app.security import hash_password, hash_token
 
 @pytest.mark.skipif(not os.getenv("CERNO_TEST_DATABASE_URL"), reason="PostgreSQL test database not configured")
 def test_product_routes_against_postgres():
-    assert "_test" in os.environ["CERNO_TEST_DATABASE_URL"]
+    from sqlalchemy.engine import make_url
+    expected = make_url(os.environ["CERNO_TEST_DATABASE_URL"])
+    assert engine.url == expected, "Test URL must match the engine actually used"
+    assert engine.url.database and engine.url.database.endswith("_test"), "Disposable *_test database required"
     suffix = uuid4().hex[:10]
     client = TestClient(app)
     user_email = f"user-{suffix}@example.test"
@@ -33,6 +36,7 @@ def test_product_routes_against_postgres():
     assert user_login.status_code == 200
     csrf = user_login.json()["csrf_token"]
     assert client.get("/api/v1/auth/me").json()["role"] == "user"
+    assert client.get("/api/v1/auth/csrf").json()["csrf_token"] == csrf
     assert client.get("/api/v1/admin/summary").status_code == 403
 
     target = f"https://validasi-{suffix}.example/login"

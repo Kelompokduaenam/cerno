@@ -9,6 +9,7 @@ from app.config import settings
 from app.db import get_db
 from app.errors import problem
 from app.rate_limit import limit
+from app.security import hash_token, session_csrf_token, verify_token
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Akun"])
 
@@ -52,3 +53,20 @@ def logout(response: Response, cerno_session: str | None = Cookie(default=None),
 @router.get("/me")
 def me(user: User = Depends(current_user)) -> dict:
     return public_user(user)
+
+
+class CsrfResponse(BaseModel):
+    csrf_token: str
+
+
+@router.get("/csrf", response_model=CsrfResponse)
+def recover_csrf(cerno_session: str | None = Cookie(default=None), db: Session = Depends(get_db)) -> dict:
+    session = active_session(db, cerno_session)
+    if session is None:
+        raise problem(401, "Perlu masuk", "Masuk untuk mendapatkan token CSRF sesi.")
+    csrf = session_csrf_token(cerno_session)
+    # Upgrade sessions issued before stable CSRF tokens were introduced once.
+    if not verify_token(csrf, session.csrf_hash):
+        session.csrf_hash = hash_token(csrf)
+        db.commit()
+    return {"csrf_token": csrf}

@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import secrets
 
 from argon2 import PasswordHasher
@@ -13,6 +14,11 @@ def new_token() -> str:
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def session_csrf_token(session_token: str) -> str:
+    """Stable per session; recoverable after reload without storing raw tokens."""
+    return hmac.new(session_token.encode(), b"cerno:csrf:v1", hashlib.sha256).hexdigest()
 
 
 def verify_token(token: str, expected_hash: str) -> bool:
