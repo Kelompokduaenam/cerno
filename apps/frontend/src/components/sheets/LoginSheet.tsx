@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import Sheet from "../Sheet";
 import { Button } from "../Button";
+import type { User } from "../../auth/AuthProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { api } from "../../lib/api";
-export default function LoginSheet({ onClose }: { onClose: () => void }) {
+export default function LoginSheet({ onClose, onSuccess = onClose }: { onClose: () => void; onSuccess?: (user: User) => void }) {
   const auth = useAuth();
   const [register, setRegister] = useState(false);
   const [email, setEmail] = useState(""); const [password, setPassword] = useState("");
@@ -18,8 +19,8 @@ export default function LoginSheet({ onClose }: { onClose: () => void }) {
     inFlight.current = true; setPending(true); setError(""); let created = false;
     try {
       if (register) { await api("/auth/register", { method: "POST", body: JSON.stringify({ email: email.trim(), password }) }); created = true; }
-      await auth.login(email.trim(), password);
-      if (mounted.current) { setPassword(""); onClose(); }
+      const user = await auth.login(email.trim(), password);
+      if (mounted.current) { setPassword(""); onSuccess(user); }
     } catch (cause) {
       if (created) { setRegister(false); setError("Akun berhasil dibuat, silakan masuk. Login otomatis belum berhasil."); }
       else setError(cause instanceof Error ? cause.message : "Permintaan gagal. Coba lagi.");
