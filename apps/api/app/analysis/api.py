@@ -63,6 +63,9 @@ class AnalysisRead(BaseModel):
     limitations: list[str]
     recommendations: list[str]
     version: str
+    ai_signals: list[dict] = Field(default_factory=list)
+    models: list[dict] = Field(default_factory=list)
+    risk_policy_version: str | None = None
 
 
 class AnalysisCreated(AnalysisRead):

@@ -59,3 +59,7 @@ Nilai di atas placeholder kontrak, bukan manifest model yang telah dilatih. Mode
 - Evidence aturan menjelaskan kecocokan aturan. Jangan menganggapnya atribusi internal model. Hasil menyertakan keterbatasan, status tiap pemeriksaan, rekomendasi dan sumber bukti.
 
 Training memakai train/validation/test berbasis kelompok template/domain; rasio 70/15/15 adalah rancangan awal, disesuaikan sebelum test bila jumlah kelompok/kelas tidak memungkinkan. Fit vocabulary/scaler hanya pada train. Laporan komunitas dan feedback tidak otomatis menjadi ground truth. Dataset spam/promosi harus ditinjau ulang terhadap label risiko.
+
+## Adapter kandidat development (2 Desember 2026)
+
+Adapter tambahan sudah tersedia; lihat [panduan adapter](ai/ADAPTER.md). Mode disabled tetap default. Candidate menjalankan inferensi tetapi tidak menentukan risk_score. Respons menambah ai_signals/models/risk_policy_version secara kompatibel dan snapshot menyimpannya. Kegagalan kandidat opsional dilaporkan eksplisit tanpa menggagalkan skor aturan, sesuai keputusan integrasi development. Ketentuan model wajib gagal tetap berlaku untuk tahap model final/wajib mendatang. Kandidat URL sementara unavailable sampai snapshot PSL yang cocok tersedia; runtime ready bukan persetujuan gate test.

@@ -8,6 +8,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / ".env", extra="ignore")
 
+    ai_mode: Literal["disabled", "candidate"] = "disabled"
+    ai_model_dir: str = str(Path(__file__).resolve().parents[3] / "models" / "local")
+    ai_psl_library: str = ""
+    ai_psl_data: str = ""
     environment: Literal["development", "production"] = "development"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/cerno"
     storage_connection_string: str = "UseDevelopmentStorage=true"

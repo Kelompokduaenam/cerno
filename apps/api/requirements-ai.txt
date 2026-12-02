@@ -1,0 +1,6 @@
+# Optional inference dependencies for reviewed development candidate.
+numpy==2.3.5
+scikit-learn==1.8.0
+joblib==1.5.3
+scipy==1.18.1
+threadpoolctl==3.8.0

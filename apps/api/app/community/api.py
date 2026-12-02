@@ -222,10 +222,11 @@ def list_feedback(
 @router.get("/admin/models")
 def list_models(admin: User = Depends(require_admin)):
     del admin
+    from app.ai.registry import registry
     return {"items": [{
         "name": "CERNO baseline aturan",
         "version": "baseline-rules-v1",
         "kind": "rules_baseline",
         "evaluation_status": "not_evaluated",
         "evaluation_metrics": None,
-    }]}
+    }, *registry.metadata()]}

@@ -1,2 +1,6 @@
 .local/
 .playwright-cli/
+# Paket handoff AI internal: dataset, hasil review, notebook dan model kandidat lokal.
+/docs/CERNO_AI_Lengkap_Finalisasi/
+/docs/CERNO_AI_Handover/
+/models/local/

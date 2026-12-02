@@ -234,6 +234,8 @@ Pembaruan 2 Desember 2026 (`frontend-integration`): UI upload eksplisit, polling
 
 ### Tahap 6. Integrasi AI, agregasi risiko, dan penjelasan
 
+Pembaruan 2 Desember 2026 (`ai-adapter`): adapter kandidat teks berhasil inferensi Windows, sinyal/versi/status tersimpan pada hasil dan riwayat, dan metadata Admin membaca registry runtime. Skor utama tetap baseline aturan. Jalur URL memerlukan snapshot PSL training yang cocok dan sementara berstatus unavailable. Empat tes terarah dan satu smoke PostgreSQL/API lulus; tidak membuka test dataset. Agregasi skor AI, finalisasi label/evaluasi test dan frontend AI belum selesai. Lihat docs/ai/ADAPTER.md.
+
 **Pekerjaan backend/AI/frontend**
 
 - Buat adapter inferensi teks dan URL. Muat model saat startup dan laporkan ketersediaannya; pisahkan pemeriksaan proses hidup dari kesiapan analisis bila dibutuhkan.
