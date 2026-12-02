@@ -8,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=Path(__file__).resolve().parents[1] / ".env", extra="ignore")
 
+    risk_policy: Literal["rules-v1", "hybrid-v1"] = "rules-v1"
     ai_mode: Literal["disabled", "candidate", "final"] = "disabled"
     ai_model_dir: str = str(Path(__file__).resolve().parents[3] / "models" / "local")
     ai_psl_library: str = ""

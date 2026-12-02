@@ -84,7 +84,7 @@ class Registry:
                 evaluation_sample_count=m.get('evaluation',{}).get('sample_count'),
                 evaluation_metrics=m.get('evaluation',{}).get('metrics'),threshold=m.get('threshold'),
                 provisional=m.get('provisional'),gate_passed=m.get('gate_passed'),
-                score_calibrated=False, contributes_to_risk_score=False, adapter_version=ADAPTER_VERSION))
+                score_calibrated=False, contributes_to_risk_score=self.mode=='final' and settings.risk_policy=='hybrid-v1', adapter_version=ADAPTER_VERSION))
         return items
 
     def predict(self,task,value,url_index=None):
