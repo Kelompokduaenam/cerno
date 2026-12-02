@@ -1,56 +1,55 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Sheet from "../Sheet";
-import { Icon } from "../Icon";
 import { Button } from "../Button";
-import { StatusChip } from "../StatusChip";
-import type { MockAnalysis } from "../../lib/mockAnalysis";
-
-export default function DetailSheet({ analysis, onClose, reset }: { analysis: MockAnalysis; onClose: () => void; reset: () => void }) {
-  const [transacted, setTransacted] = useState<"no" | "yes">("no");
-  const [feedback, setFeedback] = useState<"yes" | "no" | null>(null);
-  const hasSecretRequest = analysis.findings.some((item) => item.title === "Permintaan data rahasia");
-  return (
-    <Sheet title="Mengapa hasil ini muncul?" eyebrow={`Simulasi lokal · ${analysis.score}/100`} onClose={onClose} wide>
-      <div className="warning-banner"><Icon name="alert" /><div><strong>Ini contoh hasil, bukan pemeriksaan keamanan</strong><p>Aturan sederhana hanya membaca teks yang dimasukkan. Reputasi URL, identitas pengirim, dan laporan komunitas belum diperiksa.</p></div></div>
-      <div className="detail-grid">
-        <div className="detail-column">
-          <section className="content-block">
-            <span className="section-label">01 · POLA DALAM MASUKAN</span>
-            {analysis.findings.length > 0 ? (
-              <ol className="evidence-list">
-                {analysis.findings.map((finding) => <li key={finding.title}><b>{finding.title}</b><p>{finding.description}</p></li>)}
-              </ol>
-            ) : <p className="no-findings">Aturan contoh belum menemukan pola yang dikenali. Ini tidak berarti pesan atau alamat tersebut aman.</p>}
-          </section>
-          {analysis.hosts.length > 0 && <section className="content-block">
-            <span className="section-label">02 · ALAMAT YANG TERDETEKSI</span>
-            <div className="url-table">{analysis.hosts.map((host, index) => <div key={`${host}-${index}`}><span>Domain</span><code>{host}</code><StatusChip tone="neutral">Belum diverifikasi</StatusChip></div>)}</div>
-            <p className="fine-print">Nama domain ditampilkan untuk ditinjau manual. Status reputasi belum tersedia pada prototipe ini.</p>
-          </section>}
-        </div>
-        <div className="detail-column">
-          <section className="content-block">
-            <span className="section-label">LANGKAH YANG DISARANKAN</span>
-            <ol className="action-list">
-              {analysis.hosts.length > 0 && <li><span>1</span><div><b>Jangan buka tautan dulu</b><p>Cari situs atau aplikasi resmi secara mandiri.</p></div></li>}
-              {hasSecretRequest && <li><span>{analysis.hosts.length > 0 ? 2 : 1}</span><div><b>Jangan bagikan kode rahasia</b><p>OTP, PIN, dan kata sandi tidak boleh diberikan melalui pesan.</p></div></li>}
-              <li><span>{Number(analysis.hosts.length > 0) + Number(hasSecretRequest) + 1}</span><div><b>Verifikasi lewat kanal resmi</b><p>Hubungi layanan dari nomor atau aplikasi yang Anda temukan sendiri.</p></div></li>
-            </ol>
-          </section>
-          <section className="content-block decision-block">
-            <b>Apakah Anda sudah melakukan transaksi atau membagikan data?</b>
-            <div className="segmented" role="group" aria-label="Status tindakan Anda">
-              <button aria-pressed={transacted === "no"} className={transacted === "no" ? "selected" : ""} onClick={() => setTransacted("no")}>Belum</button>
-              <button aria-pressed={transacted === "yes"} className={transacted === "yes" ? "selected" : ""} onClick={() => setTransacted("yes")}>Sudah</button>
-            </div>
-            {transacted === "no" ? <p><Icon name="shield" /> Hentikan komunikasi dan periksa melalui kanal resmi.</p> : <p className="urgent"><Icon name="alert" /> Simpan bukti dan segera hubungi penyedia layanan terkait.</p>}
-          </section>
-        </div>
-      </div>
-      <div className="sheet-footer">
-        <div><span>Membantu? <button className={feedback === "yes" ? "chosen" : ""} onClick={() => setFeedback("yes")}>Ya</button> / <button className={feedback === "no" ? "chosen" : ""} onClick={() => setFeedback("no")}>Tidak</button></span>{feedback && <small>Tanggapan tersimpan sementara di halaman ini.</small>}</div>
-        <div><Button onClick={reset}>Periksa bahan lain <Icon name="chevron" /></Button></div>
-      </div>
-    </Sheet>
-  );
+import { useAuth } from "../../auth/AuthProvider";
+import { api } from "../../lib/api";
+import { checkLabel, messageOf } from "../../lib/contracts";
+import type { Analysis } from "../../lib/contracts";
+export default function DetailSheet({ analysis: a, historical, onClose, reset, save, saveNotice }: { analysis: Analysis; historical: boolean; onClose: () => void; reset: () => void; save: () => void; saveNotice: string }) {
+  const auth = useAuth(); const [notice, setNotice] = useState(""); const [busy, setBusy] = useState(false);
+  const [helpful, setHelpful] = useState("yes"); const [verdict, setVerdict] = useState("unsure"); const [comment, setComment] = useState(""); const [sent, setSent] = useState(false);
+  const [transacted, setTransacted] = useState(false);
+  const abort = useRef<AbortController | null>(null); const flight = useRef(false);
+  useEffect(() => () => abort.current?.abort(), [auth.user?.id]);
+  const active = !historical && !!a.access_token && Date.parse(a.expires_at) > Date.now();
+  const feedback = async () => {
+    if (flight.current || !active) return;
+    flight.current = true; setBusy(true); setNotice(""); const controller = new AbortController(); abort.current = controller;
+    const options = { method: "POST", signal: controller.signal, headers: { "X-Access-Token": a.access_token! }, body: JSON.stringify({ helpful: helpful === "yes", verdict, comment: comment || null }) };
+    try {
+      if (auth.status === "authenticated") await auth.mutate(`/analyses/${a.id}/feedback`, options);
+      else await api(`/analyses/${a.id}/feedback`, options);
+      if (!controller.signal.aborted) { setSent(true); setNotice("Feedback diterima."); }
+    } catch (e) { if (!controller.signal.aborted) setNotice(messageOf(e)); }
+    finally { flight.current = false; if (!controller.signal.aborted) setBusy(false); }
+  };
+  const share = async () => {
+    const url = new URL(window.location.href); url.hash = new URLSearchParams({ analysis: a.id, token: a.access_token! }).toString();
+    try { await navigator.clipboard.writeText(url.href); setNotice("Tautan disalin. Siapa pun yang memiliki tautan dapat melihat hasil sampai kedaluwarsa."); }
+    catch { setNotice("Tautan belum dapat disalin. Periksa izin clipboard browser."); }
+  };
+  return <Sheet title="Mengapa hasil ini muncul?" eyebrow={`${historical ? "Snapshot riwayat" : "Hasil analisis"} · ${a.risk_score}/100`} onClose={onClose} wide>
+    <div className="warning-banner"><div><strong>Penilaian berbasis aturan · {a.version}</strong><p>Belum menggunakan model AI terlatih. Risiko rendah bukan jaminan keamanan.</p></div></div>
+    <p className="fine-print">Berlaku hingga {new Date(a.expires_at).toLocaleString("id-ID")}</p>
+    <div className="detail-grid"><div className="detail-column">
+      <section className="content-block"><span className="section-label">MASUKAN TEREDAKSI</span><p className="user-content">{a.redacted_input}</p></section>
+      <section className="content-block"><span className="section-label">BUKTI</span><ol className="evidence-list">{a.evidence.map((e, i) => <li key={`${e.code}-${i}`}><b>{e.title}</b><p>{e.description}</p></li>)}</ol>{!a.evidence.length && <p>Belum ditemukan pola yang dikenali oleh penilai.</p>}</section>
+      <section className="content-block"><span className="section-label">STATUS PEMERIKSAAN</span>{Object.entries(a.checks).map(([key, status]) => <p key={key}>{checkLabel(key)}: {checkLabel(status)}</p>)}</section>
+      {a.url_results.map((url, i) => <section className="content-block" key={`${url.host}-${i}`}><b>{url.host}</b><p>Ciri URL: {url.lexical_flags.join(", ") || "Tidak ada"}</p><p>Reputasi: {checkLabel(url.reputation.status)} {url.reputation.reason}</p><p>Komunitas: {checkLabel(url.community.status)} · {url.community.accepted_count} laporan diterima · kontribusi {url.community.score_contribution}</p><p className="fine-print">Server tidak membuka URL tujuan.</p></section>)}
+    </div><div className="detail-column">
+      <section className="content-block"><span className="section-label">LANGKAH BERIKUTNYA</span><ol>{a.recommendations.map((x, i) => <li key={i}>{x}</li>)}</ol></section>
+      <section className="content-block"><span className="section-label">KETERBATASAN</span><ul>{a.limitations.map((x, i) => <li key={i}>{x}</li>)}</ul></section>
+      <section className="content-block decision-block"><b>Sudah melakukan transaksi atau membagikan data?</b><div className="segmented"><button aria-pressed={!transacted} onClick={() => setTransacted(false)}>Belum</button><button aria-pressed={transacted} onClick={() => setTransacted(true)}>Sudah</button></div><p>{transacted ? "Simpan bukti dan segera hubungi penyedia layanan terkait." : "Verifikasi lewat kanal resmi sebelum melanjutkan."}</p></section>
+    </div></div>
+    {active ? <>
+      <div className="sheet-footer"><Button onClick={save} disabled={saveNotice === "Menyimpan…"}>{auth.status === "authenticated" ? "Simpan hasil" : "Masuk dan simpan"}</Button><Button onClick={() => void share()}>Salin tautan hasil</Button></div>
+      <p className="fine-print">Hasil disimpan hanya ketika Anda memilih Simpan hasil. Token tautan memberi akses ke hasil sementara.</p>
+      <section className="content-block"><b>Feedback hasil</b><label className="field-label" htmlFor="helpful">Apakah hasil membantu?</label><select id="helpful" className="field" value={helpful} onChange={e => setHelpful(e.target.value)} disabled={sent || busy}><option value="yes">Ya</option><option value="no">Tidak</option></select>
+        <label className="field-label" htmlFor="verdict">Penilaian Anda</label><select id="verdict" className="field" value={verdict} onChange={e => setVerdict(e.target.value)} disabled={sent || busy}><option value="unsure">Belum yakin</option><option value="correct">Sesuai</option><option value="too_high">Terlalu tinggi</option><option value="too_low">Terlalu rendah</option></select>
+        <label className="field-label" htmlFor="feedback-comment">Komentar (opsional)</label><textarea id="feedback-comment" className="textarea" maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} disabled={sent || busy} /><Button onClick={() => void feedback()} disabled={busy || sent || auth.status === "checking" || auth.status === "error"}>{sent ? "Feedback terkirim" : busy ? "Mengirim…" : "Kirim feedback"}</Button>
+      </section>
+    </> : <p>Snapshot riwayat atau hasil kedaluwarsa hanya dapat dibaca. Feedback dan berbagi memerlukan hasil sementara yang masih sah.</p>}
+    {saveNotice && <p role="status">{saveNotice}</p>}{notice && <p role="status">{notice}</p>}
+    <Button onClick={reset}>Periksa bahan lain →</Button>
+  </Sheet>;
 }

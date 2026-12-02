@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
 import { Button } from "./Button";
-import { RESULT_HEADLINE, RISK_COPY } from "../lib/mockAnalysis";
+import { RESULT_HEADLINE, RISK_COPY } from "../lib/contracts";
 import type { GuardianState, InputMode, Risk, SheetName } from "../types";
 
 type Props = {
@@ -79,7 +79,7 @@ export default function InputArea({ mode, setMode, value, setValue, guardian, is
           <>
             <label className="upload-copy" htmlFor="screenshot">
               <Icon name="image" />
-              <span><strong>{screenshot ? screenshot.name : "Pilih screenshot percakapan…"}</strong><small>PNG, JPG · maks. 5 MB · simulasi OCR</small></span>
+              <span><strong>{screenshot ? screenshot.name : "Pilih screenshot percakapan…"}</strong><small>PNG, JPG · maks. 5 MB · OCR · tinjau sebelum analisis</small></span>
             </label>
             <input key="screenshot-input" id="screenshot" type="file" accept="image/png,image/jpeg" onChange={(e) => { selectScreenshot(e.target.files?.[0]); e.target.value = ""; }} />
             <Button onClick={() => openSheet("ocr")} disabled={!screenshot}>Tinjau <span>→</span></Button>
@@ -90,6 +90,7 @@ export default function InputArea({ mode, setMode, value, setValue, guardian, is
             <input
               key="message-input"
               aria-label={mode === "url" ? "Masukkan URL" : "Masukkan teks pesan"}
+              maxLength={mode === "url" ? 2048 : 10000}
               value={value}
               onChange={(e) => { setValue(e.target.value); setError(""); }}
               onKeyDown={(e) => {
