@@ -13,11 +13,11 @@ def _connection_string() -> str:
 
 def _blob_service() -> BlobServiceClient:
     # Pin a version supported by both Azure Storage and current Azurite.
-    return BlobServiceClient.from_connection_string(_connection_string(), api_version="2023-11-03")
+    return BlobServiceClient.from_connection_string(_connection_string(), api_version="2023-11-03", connection_timeout=5, read_timeout=30, retry_total=2)
 
 
 def _queue_service() -> QueueServiceClient:
-    return QueueServiceClient.from_connection_string(_connection_string(), api_version="2023-11-03")
+    return QueueServiceClient.from_connection_string(_connection_string(), api_version="2023-11-03", connection_timeout=5, read_timeout=30, retry_total=2)
 
 
 def _ensure_container(client) -> None:
@@ -53,13 +53,27 @@ def delete_screenshot(object_key: str) -> None:
         pass
 
 
-def enqueue_job(job_id: str) -> None:
+def enqueue_job(job_id: str, expires_at=None) -> None:
     queue = _queue_service().get_queue_client(settings.ocr_queue_name)
     _ensure_queue(queue)
-    queue.send_message(job_id, time_to_live=86_400)
+    from app.db import utcnow
+    ttl = max(1, int((expires_at - utcnow()).total_seconds())) if expires_at else 86400
+    queue.send_message(job_id, time_to_live=ttl)
 
 
 def get_queue_client():
     queue = _queue_service().get_queue_client(settings.ocr_queue_name)
     _ensure_queue(queue)
     return queue
+
+
+def expired_objects(now):
+    from datetime import timedelta
+    container = _blob_service().get_container_client(settings.ocr_container_name)
+    from azure.core.exceptions import ResourceNotFoundError
+    try:
+        for blob in container.list_blobs(name_starts_with="ocr/"):
+            if blob.last_modified <= now - timedelta(hours=24):
+                yield blob.name
+    except ResourceNotFoundError:
+        return

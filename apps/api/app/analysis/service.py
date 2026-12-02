@@ -46,7 +46,7 @@ def authorize_analysis(db: Session, analysis_id: str, token: str | None, user: U
 
 
 def analysis_metrics(db: Session) -> dict:
-    rows = db.execute(select(Analysis.risk_level, func.count(Analysis.id)).group_by(Analysis.risk_level)).all()
+    rows = db.execute(select(Analysis.risk_level, func.count(Analysis.id)).where(Analysis.expires_at > utcnow()).group_by(Analysis.risk_level)).all()
     distribution = {"low": 0, "medium": 0, "high": 0}
     for level, count in rows:
         distribution[level] = count
