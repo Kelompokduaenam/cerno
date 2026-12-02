@@ -15,7 +15,11 @@ import { mockAnalyze, riskFromScore } from "./lib/mockAnalysis";
 import type { MockAnalysis } from "./lib/mockAnalysis";
 import type { GuardianState, InputMode, Risk, SheetName } from "./types";
 
+import { useAuth } from "./auth/AuthProvider";
+
 export default function App() {
+  const auth = useAuth();
+  useEffect(() => { if (auth.status !== "authenticated") setSheet(current => current === "admin" ? null : current); }, [auth.status, auth.user?.id]);
   const [mode, setMode] = useState<InputMode>("text");
   const [value, setValue] = useState("");
   const [guardian, setGuardian] = useState<GuardianState>("idle");
@@ -108,9 +112,9 @@ export default function App() {
       {sheet === "detail" && analysis && <DetailSheet analysis={analysis} onClose={closeSheet} reset={reset} />}
       {sheet === "ocr" && screenshot && <OcrSheet file={screenshot} onClose={closeSheet} analyze={(text) => { setValue(text); runAnalysis(text, "screenshot"); }} />}
       {sheet === "report" && <ReportSheet onClose={closeSheet} />}
-      {sheet === "history" && <HistorySheet onClose={closeSheet} openLogin={() => window.setTimeout(() => setSheet("login"), 100)} />}
+      {sheet === "history" && <HistorySheet key={auth.user?.id || auth.status} onClose={closeSheet} openLogin={() => setSheet("login")} />}
       {sheet === "login" && <LoginSheet onClose={closeSheet} />}
-      {sheet === "admin" && <AdminSheet onClose={closeSheet} />}
+      {sheet === "admin" && auth.status === "authenticated" && auth.user?.role === "admin" && <AdminSheet onClose={closeSheet} />}
     </main>
   );
 }

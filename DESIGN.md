@@ -4,7 +4,7 @@
 
 Tim menetapkan React/TypeScript/Vite di `apps/frontend/` sebagai frontend MVP. Kode memakai komposisi stage/rail/sheet, ilustrasi wayang, tema hijau/amber/merah dan mode gelap. Token visual aktual berada di `apps/frontend/src/index.css`; font Inter dan Plus Jakarta Sans. Warna risiko tetap disertai label, alasan, serta keterbatasan hasil.
 
-Panel analisis, akun, OCR, riwayat, laporan dan Admin masih simulasi. Integrasi memakai kontrak `docs/API_CONTRACT.md` dan roadmap tahap 2–7; tahap 0 belum mengubah panel menjadi alur API nyata. Saat integrasi, pertahankan review/koreksi OCR, consent simpan per hasil, state loading/error/empty dan akses keyboard.
+Panel akun kini memakai API nyata untuk registrasi/login otomatis, recovery sesi/CSRF dan logout; header menampilkan email dan aksi Keluar. Daftar riwayat memakai GET /history. Analisis, OCR, laporan, feedback, simpan/detail/hapus riwayat dan isi panel Admin tetap menyusul. Menu Admin hanya tampil bagi role Admin dan panelnya berlabel simulasi. Rincian ada di apps/frontend/README.md. Pertahankan review/koreksi OCR, consent simpan per hasil, state loading/error/empty dan akses keyboard.
 
 Bagian berikut mencatat pedoman low-fidelity untuk `wireframe/` (Next.js) yang lebih lama. Gunakan sebagai riwayat, bukan token atau stack visual final untuk `apps/frontend/`.
 

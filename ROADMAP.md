@@ -195,6 +195,8 @@ Keluaran: [setup lokal](docs/LOCAL_DEVELOPMENT.md), [kontrak API](docs/API_CONTR
 
 ### Tahap 4. Akun, sesi, dan riwayat
 
+Pembaruan 2 Desember 2026 (branch frontend-auth): registrasi/login otomatis, state sesi bersama, refresh/CSRF, logout, sinkronisasi tab dan daftar riwayat API sudah diintegrasikan. Satu build dan satu smoke browser lulus; lihat apps/frontend/README.md untuk batas bukti. Tahap 4 belum seluruhnya selesai karena simpan/detail/hapus riwayat dan kelanjutan hasil anonim setelah login tetap menyusul. Tabel 36 kasus TEST_PLAN tidak otomatis berubah menjadi PASS.
+
 **Pekerjaan frontend/backend**
 
 - Sambungkan register/login/logout, `/auth/me`, dan pengambilan CSRF. Setelah refresh, pulihkan identitas melalui cookie HttpOnly dan ambil CSRF kembali.
