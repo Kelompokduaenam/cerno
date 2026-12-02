@@ -223,7 +223,10 @@ def list_feedback(
 def list_models(admin: User = Depends(require_admin)):
     del admin
     from app.ai.registry import registry
-    return {"items": [{
+    from app.config import settings
+    from app.analysis.policy import metadata
+    policy = metadata() if registry.mode=='final' and settings.risk_policy=='hybrid-v1' else {'version':'baseline-rules-v1'}
+    return {"risk_policy": policy, "items": [{
         "name": "CERNO baseline aturan",
         "version": "baseline-rules-v1",
         "kind": "rules_baseline",
