@@ -46,3 +46,46 @@ JSON hasil dan snapshot menyimpan metadata AI tanpa migrasi tabel. Hasil lama me
 Empat tes terarah lulus: checksum/manifest salah, normalisasi/pemotongan/cache, PSL hilang/tidak cocok, dan kegagalan inferensi yang tidak mengekspos input. Satu smoke lokal pada PostgreSQL disposable + API memakai binary teks asli di Windows berhasil memeriksa inferensi, skor aturan tidak berubah, pemotongan, GET hasil, penyimpanan/pembacaan metadata riwayat, snapshot lama serta /admin/models. Model teks ready; URL unavailable PSL_MISSING sesuai batas yang disepakati. Script smoke lokal: .local/ai-adapter-smoke.py (tidak masuk Git).
 
 Belum menguji inferensi URL nyata karena snapshot PSL belum tersedia. Tidak menjalankan seluruh suite backend, build/smoke frontend, training, benchmark besar atau evaluasi test. Tidak ada persetujuan label/target/gate yang dibuat otomatis. Frontend tidak berubah; sinyal baru dapat diperiksa melalui API dan endpoint Admin. Finalisasi dataset/model dan kebijakan skor gabungan masih langkah terpisah.
+
+## Model final — pembaruan 2 Desember 2026
+
+Branch `final-ai-integration` menambahkan `AI_MODE=final`. Model teks dan URL dari rilis `final-review-v1` telah memenuhi gate test classifier, tetapi belum menentukan skor utama produk. Threshold final: teks **0.575**, URL **0.675**. Skor risiko, evidence utama dan rekomendasi masih mengikuti baseline-rules-v1. Kalibrasi dan risk policy gabungan tetap terpisah.
+
+### Menyiapkan dan mengaktifkan lokal
+
+Dari root repo setelah environment lokal/database disiapkan:
+
+```powershell
+./apps/api/.venv/Scripts/python.exe -m pip install -r apps/api/requirements-ai.txt
+./apps/api/.venv/Scripts/python.exe scripts/prepare_ai.py --mode final --activate-local
+./scripts/dev.ps1 api
+```
+
+Script default membaca hasil freeze lokal pada `.local/ai-finalization/run-review-v1/cerno_ml_output/final-review-v1/artifacts`. Gunakan `--source <folder-artifacts-final>` untuk paket identik yang diperoleh lewat jalur privat; freeze.json harus berada di parent folder artifacts. Script menyalin dua binary/manifest, sumber preprocessing, PSL dan freeze ke `models/local/final-75701caa`. Direktori final tidak menimpa kandidat/handover atau artefak freeze, dan tidak ditimpa jika isi berbeda. Direktori staging yang gagal validasi tetap lokal untuk diagnosis. Script tidak menjalankan modul Python dari paket.
+
+`--activate-local` mengubah hanya kunci AI pada `.env` lokal yang sudah ada. Tanpa flag ini, script hanya menyiapkan file. Restart API setelah aktivasi. Setup ulang environment yang membuat ulang `.env` dapat menghapus pilihan AI; jalankan aktivasi setelah setup tersebut. Konfigurasi contoh tetap disabled dan tidak membawa path/rahasia lokal.
+
+Rollback: set `AI_MODE=disabled` pada `.env` lokal lalu restart API. Untuk kandidat, gunakan `--mode candidate --activate-local`; kandidat tetap memakai direktori sebelumnya dan tidak diperbolehkan pada environment production. Kedua mode memiliki perilaku kegagalan berbeda, jadi jangan mengganti mode diam-diam sebagai fallback runtime.
+
+### Validasi dan PSL
+
+Loader final memeriksa katalog rilis yang disanitasi pada kode repo: SHA-256 freeze `75701caa1822f3659154c6e99a7059fef19cda1521bbd0e67a9386902bf3befa`, manifest/binary/preprocessing sumber, threshold, label, encoding kelas, flag gate/provisional serta split test. Katalog tidak memuat dataset, vocabulary atau keputusan privat. Hash sumber preprocessing beku dipisahkan dari kode adapter runtime `final-adapter-v1` yang mempertahankan semantik. Tidak mengeksekusi file `cerno_features.py` paket saat startup API; referensi pickle diarahkan ke modul runtime repo yang sudah ditinjau.
+
+Snapshot PSL disertakan lokal dengan SHA-1 `4fbf845143fc9b0c7bb11d3956a13ab0d8ff3bd3`. Default final menggunakan snapshot di direktori model bila AI_PSL_DATA kosong. Windows memakai AI_PSL_LIBRARY yang menunjuk DLL libpsl, misalnya Git/mingw64/bin/libpsl-5.dll. Pada Linux, AI_PSL_LIBRARY dapat kosong agar discovery library sistem bekerja; paket libpsl harus dipasang sebelumnya. Tidak melakukan download/model update ketika request. Dukungan discovery soname diuji terarah; deployment/inferensi Linux nyata belum dilakukan pada tahap ini.
+
+### Perilaku final API
+
+- Teks membutuhkan model teks; URL eksplisit membutuhkan model URL; teks/OCR dengan URL membutuhkan kedua model (maksimum lima URL sesuai engine yang ada).
+- Model relevan gagal dimuat atau gagal inferensi menghasilkan **503 Problem Details** tanpa path, input, atau traceback. Analisis parsial tidak disimpan dan job OCR tidak ditandai digunakan.
+- Kegagalan model URL tidak menghalangi teks tanpa URL. GET hasil/riwayat lama tetap memakai snapshot dan tidak menjalankan ulang model.
+- Mode candidate tetap memberikan fallback aturan dengan status AI eksplisit. Mode disabled memberikan aturan saja.
+- API/Admin menampilkan `trained_final`, `test_gate_passed`, runtime_status, versi, threshold, jumlah sampel dan metrik split test. Final yang gagal dimuat ditampilkan unavailable. Model/test readiness bukan kesiapan deployment atau kalibrasi.
+- `provisional=false`, `gate_passed=true`, `score_calibrated=false`, `contributes_to_risk_score=false` membedakan kelulusan classifier dari skor produk. Field lama ai_signals/models/risk_policy_version dan snapshot tetap kompatibel, tanpa migrasi tabel atau perubahan frontend.
+
+### Bukti dan batas verifikasi integrasi
+
+Tujuh tes terarah adapter/release/PSL lulus (enam pada sesi utama, satu tes tambahan untuk perbaikan discovery library sistem). Satu pemeriksaan kompatibilitas pada **3 teks dan 5 URL sintetis** menunjukkan normalisasi, 17 fitur dan prediksi kedua model cocok dengan referensi beku pada toleransi 1e-12. Contoh mencakup teks panjang, path/query, IDN, IPv4 dan IPv6. Ini bukan evaluasi dataset.
+
+Satu smoke PostgreSQL disposable/API lulus untuk model final teks/URL, metadata Admin, simpan/baca snapshot/legacy, skor aturan tidak berubah, teks review OCR melalui fixture job completed, serta kegagalan AI 503 tanpa hasil parsial atau konsumsi job OCR. Tidak menjalankan OCR mesin, build/smoke frontend, suite backend penuh, training atau test dataset ulang. Script smoke/kompatibilitas berada di `.local/final-ai-smoke.py` dan `.local/final-ai-compat.py`, tidak masuk Git.
+
+Metrik test yang sudah ada: teks 152 sampel, macro-F1 97.75%, recall 96.30%; URL 17201 sampel, macro-F1 86.43%, recall 90.50%, precision 67.68%. Precision URL dan sampel positif teks yang kecil tetap keterbatasan. Data, binary, sumber handover, formulir dan laporan lengkap tetap lokal. Audit distribusi publik artefak dan deployment tetap pekerjaan terpisah.

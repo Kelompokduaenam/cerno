@@ -92,3 +92,5 @@ Pembaruan 2 Desember 2026: worker memakai lease 5 menit, retry storage maksimal 
 ## Adapter AI kandidat lokal
 
 Branch ai-adapter menambahkan inferensi opsional sebagai sinyal tambahan tanpa mengubah skor aturan. Dependency terpisah, persiapan binary lokal, status PSL URL, metadata API/Admin dan batas verifikasi tersedia di [panduan adapter](../../docs/ai/ADAPTER.md). Handover dan model lokal tidak dipublikasikan. AI_MODE=candidate hanya untuk development.
+
+Mode model final tersedia melalui `python scripts/prepare_ai.py --mode final --activate-local` dari root, setelah file hasil finalisasi tersedia lokal. Restart API setelah aktivasi. Dalam mode final, AI relevan yang gagal menghasilkan 503; skor utama tetap aturan. Panduan aktivasi/rollback, Linux PSL discovery dan batas verifikasi: [adapter AI](../../docs/ai/ADAPTER.md#model-final--pembaruan-2-desember-2026). Jangan menaruh binary/dataset dalam Git.

@@ -1,4 +1,4 @@
-"""Only approved local candidate files; no training, network or input caching."""
+"""Only approved local model files; no training, network or input caching."""
 import hashlib
 import json
 import sys
@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 from app.config import settings
 
-ADAPTER_VERSION = 'candidate-adapter-v1'
+ADAPTER_VERSION = 'final-adapter-v1'
 
 class Registry:
     def __init__(self):
@@ -26,11 +26,18 @@ class Registry:
             try:
                 root = Path(config.ai_model_dir).resolve()
                 manifest = json.loads((root / f'{task}_manifest.json').read_text(encoding='utf-8'))
-                if (manifest['schema_version'] != 1 or manifest['task'] != task+'_risk' or manifest['labels'] != labels
-                    or manifest['positive_label'] != labels[1] or manifest['class_encoding'] != {'0':labels[0],'1':labels[1]}
-                    or not 0 < manifest['threshold'] < 1 or not manifest['provisional'] or manifest['gate_passed']
-                    or manifest['evaluation']['split'] != 'validation'
-                    or manifest['preprocessing_version'] != '83841398aab9'):
+                common = (manifest['schema_version'] == 1 and manifest['task'] == task+'_risk'
+                          and manifest['labels'] == labels and manifest['positive_label'] == labels[1]
+                          and manifest['class_encoding'] == {'0':labels[0],'1':labels[1]}
+                          and 0 < manifest['threshold'] < 1)
+                if not common:
+                    raise ValueError('MANIFEST_INVALID')
+                if self.mode == 'final':
+                    from .release import validate_final
+                    validate_final(root, task)
+                elif (not manifest['provisional'] or manifest['gate_passed']
+                      or manifest['evaluation']['split'] != 'validation'
+                      or manifest['preprocessing_version'] != '83841398aab9'):
                     raise ValueError('MANIFEST_INVALID')
                 entry['manifest'] = manifest
                 filename = manifest['artifact']['file']
@@ -49,14 +56,14 @@ class Registry:
                 if task == 'url':
                     if manifest['features'] != features.FEATURE_NAMES:
                         raise ValueError('FEATURES_MISMATCH')
-                    features.configure_psl(config.ai_psl_library,config.ai_psl_data,manifest['public_suffix_list_sha1'])
+                    features.configure_psl(config.ai_psl_library, config.ai_psl_data or str(root/'public_suffix_list.dat'), manifest['public_suffix_list_sha1'])
                 model = joblib.load(artifact)
                 if list(model.classes_) != [0,1]:
                     raise ValueError('CLASSES_MISMATCH')
                 entry.update(status='ready',code=None,model=model)
             except ValueError as error:
                 code = str(error)
-                entry['code'] = code if code in {'MANIFEST_INVALID','CHECKSUM_MISMATCH','RUNTIME_MISMATCH','FEATURES_MISMATCH','PSL_MISSING','PSL_MISMATCH','PSL_INVALID','CLASSES_MISMATCH'} else 'MODEL_INVALID'
+                entry['code'] = code if code in {'MANIFEST_INVALID','CHECKSUM_MISMATCH','RUNTIME_MISMATCH','FEATURES_MISMATCH','PSL_MISSING','PSL_MISMATCH','PSL_INVALID','CLASSES_MISMATCH','RELEASE_MISMATCH','FREEZE_MISMATCH','PREPROCESSING_MISMATCH'} else 'MODEL_INVALID'
             except ImportError:
                 entry['code'] = 'DEPENDENCY_MISSING'
             except FileNotFoundError:
@@ -65,12 +72,20 @@ class Registry:
                 entry['code'] = 'MODEL_LOAD_FAILED'
 
     def metadata(self):
-        return [{ 'name': 'CERNO '+task+' candidate', 'version':(e['manifest'] or {}).get('model_version'),
-                  'kind':'trained_candidate', 'runtime_status':e['status'],'code':e['code'],
-                  'evaluation_status':'validation_candidate','evaluation_split':'validation',
-                  'evaluation_metrics':(e['manifest'] or {}).get('evaluation',{}).get('metrics'),
-                  'threshold':(e['manifest'] or {}).get('threshold'),'provisional':True,'gate_passed':False,
-                  'adapter_version':ADAPTER_VERSION } for task,e in self.entries.items()]
+        items = []
+        for task, entry in self.entries.items():
+            m = entry['manifest'] or {}
+            final = self.mode == 'final'
+            items.append(dict(name='CERNO '+task+(' final' if final else ' candidate'),
+                version=m.get('model_version'), kind='trained_final' if final else 'trained_candidate',
+                runtime_status=entry['status'], code=entry['code'],
+                evaluation_status='test_gate_passed' if final and entry['status']=='ready' else 'final_unavailable' if final else 'validation_candidate',
+                evaluation_split=m.get('evaluation',{}).get('split'),
+                evaluation_sample_count=m.get('evaluation',{}).get('sample_count'),
+                evaluation_metrics=m.get('evaluation',{}).get('metrics'),threshold=m.get('threshold'),
+                provisional=m.get('provisional'),gate_passed=m.get('gate_passed'),
+                score_calibrated=False, contributes_to_risk_score=False, adapter_version=ADAPTER_VERSION))
+        return items
 
     def predict(self,task,value,url_index=None):
         e = self.entries.get(task,{}); m = e.get('manifest') or {}

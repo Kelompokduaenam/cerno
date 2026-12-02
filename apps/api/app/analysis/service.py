@@ -34,16 +34,20 @@ def assess(text: str, explicit_url: str | None, db: Session) -> dict:
     result = {"risk_score": score, "risk_level": level, "evidence": evidence, "checks": {"text_rules": "completed", "url_reputation": "not_checked" if urls else "not_applicable"}, "url_results": url_results, "limitations": ["Skor berasal dari aturan awal, belum dari model AI terlatih."] + (["Reputasi URL belum diperiksa oleh provider eksternal."] if urls else []), "recommendations": recommendations(level, bool(urls)), "version": VERSION}
     from app.ai.registry import registry
     result.update(ai_signals=[], models=registry.metadata(), risk_policy_version=VERSION)
-    if registry.mode == "candidate":
+    if registry.mode in {"candidate", "final"}:
         signals = result['ai_signals']
         if text.strip():
             signals.append(registry.predict('text',text))
         for index, raw in enumerate(urls[:5]):
             signals.append(registry.predict('url',raw,url_index=index))
+        if registry.mode == 'final' and any(s['status'] != 'completed' for s in signals):
+            raise problem(503, 'Layanan AI belum tersedia', 'Analisis final belum dapat diselesaikan. Coba lagi setelah layanan AI pulih.')
         for task in ('text','url'):
             relevant = [s for s in signals if s['task'] == task]
             result['checks']['ai_'+task] = ('error' if any(s['status']=='error' for s in relevant) else 'unavailable' if any(s['status']=='unavailable' for s in relevant) else 'completed') if relevant else 'not_applicable'
         result['limitations'][0] = 'Skor utama berasal dari aturan. Sinyal AI kandidat validation belum dipakai menentukan skor dan belum terkalibrasi.'
+        if registry.mode == 'final':
+            result['limitations'][0] = 'Skor utama berasal dari aturan. Sinyal model lulus gate test disajikan terpisah, belum terkalibrasi dan tidak menentukan skor utama.'
         if any(s['status'] != 'completed' for s in signals):
             result['limitations'].append('Sebagian sinyal AI kandidat tidak tersedia atau gagal; skor tetap berasal dari aturan.')
         if any(s['truncated'] for s in signals):
