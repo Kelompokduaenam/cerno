@@ -1,0 +1,73 @@
+{
+  "policy_version": "hybrid-risk-v1",
+  "evaluation_split": "validation",
+  "evaluation_status": "validation_non_regression_passed",
+  "independent_test_evaluated": false,
+  "triage_threshold": 30,
+  "community_points_in_evaluation": 0,
+  "tasks": {
+    "text": {
+      "samples": 152,
+      "triage_definition": "score >= 30 means needs review; labels remain binary",
+      "hybrid": {
+        "precision": 0.9629629629629629,
+        "recall": 0.9629629629629629,
+        "macro_f1": 0.9774814814814814,
+        "tn": 124,
+        "fp": 1,
+        "fn": 1,
+        "tp": 26
+      },
+      "baseline": {
+        "precision": 0.9333333333333333,
+        "recall": 0.5185185185185185,
+        "macro_f1": 0.806615776081425,
+        "tn": 124,
+        "fp": 1,
+        "fn": 13,
+        "tp": 14
+      },
+      "risk_levels": {
+        "low": 125,
+        "medium": 6,
+        "high": 21
+      },
+      "high_on_negative": 0,
+      "non_regression_passed": true
+    },
+    "url": {
+      "samples": 17371,
+      "triage_definition": "score >= 30 means needs review; labels remain binary",
+      "hybrid": {
+        "precision": 0.5363425925925925,
+        "recall": 0.9346510689794272,
+        "macro_f1": 0.802045832623034,
+        "tn": 12889,
+        "fp": 2003,
+        "fn": 162,
+        "tp": 2317
+      },
+      "baseline": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "macro_f1": 0.4615813780491585,
+        "tn": 14892,
+        "fp": 0,
+        "fn": 2479,
+        "tp": 0
+      },
+      "risk_levels": {
+        "low": 13051,
+        "medium": 2665,
+        "high": 1655
+      },
+      "high_on_negative": 281,
+      "non_regression_passed": true
+    }
+  },
+  "limitations": [
+    "Validation already used for classifier selection; not independent product evaluation.",
+    "Binary labels do not establish ground truth for low/medium/high.",
+    "No joint labelled text+URL+community dataset; community is zero here."
+  ]
+}
