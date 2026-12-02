@@ -66,6 +66,7 @@ class AnalysisRead(BaseModel):
     ai_signals: list[dict] = Field(default_factory=list)
     models: list[dict] = Field(default_factory=list)
     risk_policy_version: str | None = None
+    score_breakdown: dict | None = None
 
 
 class AnalysisCreated(AnalysisRead):

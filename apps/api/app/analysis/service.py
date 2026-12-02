@@ -14,18 +14,46 @@ VERSION = "baseline-rules-v1"
 
 
 def assess(text: str, explicit_url: str | None, db: Session) -> dict:
+    from app.ai.registry import registry
+    from app.config import settings
+    hybrid = registry.mode == 'final' and settings.risk_policy == 'hybrid-v1'
+    if explicit_url is not None:
+        text = ''
     urls = [explicit_url] if explicit_url else URL_PATTERN.findall(text)
+    limited = False
+    if hybrid:
+        from app.ai.features import canonical_url
+        unique = {}
+        for raw in urls:
+            try:
+                key = canonical_url(raw)
+            except (ValueError, UnicodeError):
+                raise problem(422, 'URL tidak valid', 'Periksa URL yang terdapat pada masukan.')
+            if key not in unique:
+                if len(unique) == 5:
+                    limited = True
+                    break
+                unique[key] = key
+        urls = list(unique.values())
     score, evidence = text_evidence(text)
+    text_rule_score = score
+    url_rule_scores = []
+    community_by_host = {}
     url_results = []
     for raw in urls[:5]:
         url_check = inspect_url(raw)
         host = url_check["host"]
         flags = url_check["lexical_flags"]
+        url_rule_scores.append(min(10*len(flags),20))
         if flags:
             score += min(10 * len(flags), 20)
             evidence.append({"code": "struktur_url", "title": "Struktur URL perlu diperiksa", "description": f"Domain {host} memiliki ciri yang perlu diverifikasi.", "weight": min(10 * len(flags), 20)})
         from app.community.service import community_signal
-        community = community_signal(db, raw, "url")
+        if hybrid and host in community_by_host:
+            community = community_by_host[host]
+        else:
+            community = community_signal(db, raw, "url")
+            community_by_host[host] = community
         if community.get("accepted_count", 0):
             score += min(community["accepted_count"] * 3, 15)
         url_results.append({**url_check, "community": community})
@@ -54,6 +82,22 @@ def assess(text: str, explicit_url: str | None, db: Session) -> dict:
             result['limitations'].append('Model teks hanya memeriksa 4000 karakter pertama setelah normalisasi.')
     else:
         result['checks'].update(ai_text='not_checked', ai_url='not_checked')
+    if hybrid:
+        from app.analysis.policy import combine, VERSION as policy_version
+        try:
+            breakdown = combine(result['ai_signals'],text_rule_score,url_rule_scores,
+                                [v['score_contribution'] for v in community_by_host.values()])
+        except ValueError:
+            raise problem(503, 'Layanan AI belum tersedia', 'Sinyal AI tidak dapat dipakai untuk analisis gabungan.')
+        result.update(risk_score=breakdown['final_score'],risk_level=risk_level(breakdown['final_score']),
+                      version=policy_version,risk_policy_version=policy_version,score_breakdown=breakdown)
+        result['recommendations'] = recommendations(result['risk_level'],bool(urls))
+        result['limitations'][0] = 'Skor gabungan merupakan indeks kebijakan AI, aturan dan komunitas; bukan probabilitas penipuan. Bobot evidence aturan tidak dijumlahkan langsung menjadi skor.'
+        for model in result['models']:
+            model['contributes_to_risk_score'] = any(s['task'] in model['name'] and s.get('used_for_score') for s in result['ai_signals'])
+        if limited:
+            result['limitations'].append('Hanya lima URL kanonis unik pertama yang diperiksa.')
+            result['checks']['url_coverage'] = 'incomplete'
     return result
 
 

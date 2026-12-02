@@ -67,3 +67,7 @@ Adapter tambahan sudah tersedia; lihat [panduan adapter](ai/ADAPTER.md). Mode di
 ## Integrasi model final sebagai sinyal tambahan
 
 Pembaruan 2 Desember 2026 (`final-ai-integration`): mode final memuat model rilis beku yang gate test-nya lulus, threshold teks 0.575 dan URL 0.675. Sinyal tetap terpisah dari skor aturan dan belum terkalibrasi. Saat mode final aktif, kegagalan AI yang relevan menghasilkan 503 tanpa hasil parsial; disabled/candidate tetap mode eksplisit dengan perilaku masing-masing. Riwayat lama tidak dihitung ulang. Metadata Admin memakai split test dan runtime status sebenarnya. Identitas/checksum rilis disanitasi masuk repo; data, approval lengkap, snapshot PSL dan binary tetap lokal. Pengujian integrasi memakai input sintetis dan satu smoke API, tidak mengulang test dataset. Lihat docs/ai/ADAPTER.md.
+
+## Kebijakan skor hybrid-risk-v1
+
+Keputusan pengguna 2 Desember 2026: 80% indeks sinyal AI terkuat + 20% maksimum aturan ternormalisasi; komunitas maksimum 15 poin global dan tidak menciptakan high. Bobot ditetapkan sebelum satu evaluasi validation, tanpa training/threshold tuning atau membuka ulang test dataset. Hasil memenuhi syarat non-regresi yang disepakati, bukan kelulusan test kebijakan independen. Skor tetap indeks produk, belum terkalibrasi. Lihat [rumus, batas dan hasil](ai/HYBRID_POLICY.md); mode rules-v1 menjadi rollback eksplisit. Final/candidate classifier lama tetap memiliki versi/evaluasi masing-masing.
