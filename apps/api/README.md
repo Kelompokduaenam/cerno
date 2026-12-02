@@ -88,3 +88,7 @@ Dari root repo, `./scripts/dev.ps1 test` memilih `.env.testing` pada proses anak
 ## Worker dan retensi otomatis
 
 Pembaruan 2 Desember 2026: worker memakai lease 5 menit, retry storage maksimal 3 percobaan (30/60 detik), fencing token, dan cleanup Blob yang dapat dicoba kembali terpisah dari metadata kedaluwarsa. Jalankan migrasi Alembic sebelum worker/API. Scheduler lokal: `./scripts/cleanup-task.ps1 install|status|run|uninstall` dari root. Petunjuk operasional dan batas bukti tes ada di [panduan lokal](../../docs/LOCAL_DEVELOPMENT.md#ketahanan-ocr-dan-cleanup-otomatis--2-desember-2026). Penghapusan fisik memerlukan database/storage dan laptop yang tersedia; API tetap menolak akses saat kedaluwarsa.
+
+## Adapter AI kandidat lokal
+
+Branch ai-adapter menambahkan inferensi opsional sebagai sinyal tambahan tanpa mengubah skor aturan. Dependency terpisah, persiapan binary lokal, status PSL URL, metadata API/Admin dan batas verifikasi tersedia di [panduan adapter](../../docs/ai/ADAPTER.md). Handover dan model lokal tidak dipublikasikan. AI_MODE=candidate hanya untuk development.
