@@ -63,3 +63,7 @@ Training memakai train/validation/test berbasis kelompok template/domain; rasio 
 ## Adapter kandidat development (2 Desember 2026)
 
 Adapter tambahan sudah tersedia; lihat [panduan adapter](ai/ADAPTER.md). Mode disabled tetap default. Candidate menjalankan inferensi tetapi tidak menentukan risk_score. Respons menambah ai_signals/models/risk_policy_version secara kompatibel dan snapshot menyimpannya. Kegagalan kandidat opsional dilaporkan eksplisit tanpa menggagalkan skor aturan, sesuai keputusan integrasi development. Ketentuan model wajib gagal tetap berlaku untuk tahap model final/wajib mendatang. Kandidat URL sementara unavailable sampai snapshot PSL yang cocok tersedia; runtime ready bukan persetujuan gate test.
+
+## Integrasi model final sebagai sinyal tambahan
+
+Pembaruan 2 Desember 2026 (`final-ai-integration`): mode final memuat model rilis beku yang gate test-nya lulus, threshold teks 0.575 dan URL 0.675. Sinyal tetap terpisah dari skor aturan dan belum terkalibrasi. Saat mode final aktif, kegagalan AI yang relevan menghasilkan 503 tanpa hasil parsial; disabled/candidate tetap mode eksplisit dengan perilaku masing-masing. Riwayat lama tidak dihitung ulang. Metadata Admin memakai split test dan runtime status sebenarnya. Identitas/checksum rilis disanitasi masuk repo; data, approval lengkap, snapshot PSL dan binary tetap lokal. Pengujian integrasi memakai input sintetis dan satu smoke API, tidak mengulang test dataset. Lihat docs/ai/ADAPTER.md.
