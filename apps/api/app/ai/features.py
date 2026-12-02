@@ -13,13 +13,14 @@ def configure_psl(library, data, expected):
     import os, hashlib
     from pathlib import Path
     global _psl, _context, PSL_SHA1
-    if not library or not data or not Path(library).is_file() or not Path(data).is_file():
+    library = library or ctypes.util.find_library("psl")
+    if not library or not data or not Path(data).is_file():
         raise ValueError("PSL_MISSING")
     if hashlib.sha1(Path(data).read_bytes()).hexdigest() != expected:
         raise ValueError("PSL_MISMATCH")
     dll_directory = os.add_dll_directory(str(Path(library).resolve().parent)) if os.name == 'nt' else None
     try:
-        lib = ctypes.CDLL(str(Path(library).resolve()))
+        lib = ctypes.CDLL(str(Path(library).resolve()) if Path(library).is_file() else library)
         lib.psl_load_file.argtypes = [ctypes.c_char_p]
         lib.psl_load_file.restype = ctypes.c_void_p
         context = lib.psl_load_file(str(Path(data).resolve()).encode())
