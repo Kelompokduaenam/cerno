@@ -8,7 +8,7 @@ import io, os, subprocess, json
 root=Path(__file__).resolve().parents[1]
 css=(root/'src/index.css').read_text()
 css='\n'.join(l for l in css.splitlines() if not l.startswith('@import'))
-js=subprocess.check_output(['node','-e',"const fs=require('fs'),ts=require('typescript');process.stdout.write(ts.transpileModule(fs.readFileSync('src/lib/resultAudio.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)"],cwd=root,text=True)
+js=subprocess.check_output(['node','-e',"const fs=require('fs'),ts=require('./tests/helpers/compiler.cjs');process.stdout.write(ts.transpileModule(fs.readFileSync('src/lib/resultAudio.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)"],cwd=root,text=True)
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE','/usr/bin/chromium'),args=['--no-sandbox'])
     page=browser.new_page(viewport={'width':882,'height':721})

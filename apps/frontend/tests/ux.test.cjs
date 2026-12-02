@@ -1,6 +1,6 @@
 // Exercise actual component event handlers with a small hook fixture; not React E2E.
 const {test}=require('node:test'); const assert=require('node:assert/strict');
-const ts=require('typescript'), fs=require('node:fs'), path=require('node:path');
+const ts=require('./helpers/compiler.cjs'), fs=require('node:fs'), path=require('node:path');
 const root=path.resolve(__dirname,'../src');
 function fixtureRuntime(){
   const states=[]; let cursor=0; const calls=[]; const cache=new Map();

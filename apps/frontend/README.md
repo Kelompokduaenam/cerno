@@ -96,3 +96,22 @@ Additional browser check (Python Playwright, Pillow, Chromium, and TypeScript):
 ```sh
 python tests/check-atmosphere-audio.py
 ```
+
+## Perbaikan integrasi frontend — 2 Desember 2026
+
+Branch frontend-integration-fixes memperbaiki tiga temuan review tanpa mengubah backend atau desain utama:
+
+- Request dan animasi hasil dipisah. Saat POST analisis OCR masih berjalan, tombol pembatalan nonaktif. Setelah respons valid diterima, tombol **Tampilkan hasil sekarang** hanya menghentikan jeda animasi dan menyajikan respons yang sama, tanpa POST kedua. Result hanya dikonsumsi sekali, termasuk saat tombol dan timer selesai bersamaan. Teks/URL tetap dapat dibatalkan saat request berlangsung.
+- Pergantian alur/logout/unmount membatalkan request lama dan mencegah respons usang muncul. Job OCR yang status konsumsinya tidak pasti akibat jaringan, abort, 5xx atau 409 tidak ditawarkan ulang; file/teks tetap dapat digunakan untuk OCR baru sesuai konteks. Tidak mengulang POST otomatis dan tidak menambahkan browser storage sensitif.
+- Metrik model mendukung struktur per_class/macro/weighted dan support. Rincian dapat dibuka, angka memakai locale Indonesia, nilai kosong/tidak valid memakai placeholder, tanpa [object Object]. Rasio tetap skala 0–1; support adalah jumlah sampel. Komponen yang sama dipakai pada detail dan Admin.
+
+### Runner tes lokal
+
+Setelah `npm ci`, jalankan `npm test` dan `npm run build` dari apps/frontend. Build/typecheck tetap TypeScript 7. Fixture tes memakai alias devDependency **typescript-compiler-api** yang dipin ke TypeScript 5.9.3 melalui tests/helpers/compiler.cjs. Tidak membutuhkan TypeScript global atau NODE_PATH. Utilitas render fixture dan pemeriksaan audio Python memakai helper yang sama; transpile fixture bukan pengganti typecheck produksi.
+
+### Bukti verifikasi perbaikan
+
+- Satu production build (TypeScript + Vite) lulus.
+- Rangkaian npm test awal: 20/21 lulus; satu pemeriksaan wiring audio mengunci bentuk kode lama. Tes tersebut diperbarui untuk alur reveal baru, lalu hanya file tes audio dijalankan ulang: 4/4 lulus. Tiga regresi baru memeriksa konsumsi hasil sekali, pencegahan hasil usang, serta render metrik bertingkat/null/nonfinite.
+- Satu sesi browser Playwright pada React sebenarnya lulus: POST OCR ditahan, tombol batal nonaktif, hasil diterima sebelum animasi selesai, tombol reveal menampilkan respons dengan tepat satu POST; metrik per kelas/support/null tampil benar. Respons API/OCR diinjeksi agar timing terkontrol, bukan uji OCR mesin/backend hidup. Artefak lokal: .local/frontend-fixes-smoke.js.
+- Tidak menjalankan ulang suite backend, model/dataset, seluruh fixture visual/responsif atau seluruh alur E2E. Backend dan binary tidak berubah.
