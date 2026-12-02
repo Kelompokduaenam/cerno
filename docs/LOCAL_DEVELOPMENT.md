@@ -107,8 +107,33 @@ Hentikan API, worker, frontend dan storage memakai Ctrl+C pada terminal masing-m
 ./scripts/dev.ps1 stop-database
 ```
 
-Data development tetap disimpan, sehingga setup berikutnya bisa menyalakannya kembali. Script tidak menghapus database atau folder. Perintah cleanup satu kali adalah `./scripts/dev.ps1 cleanup`; jalankan berulang melalui penjadwal lokal ketika menguji retensi. Penjadwalan otomatis belum dibuat pada tahap 0. Hentikan layanan sebelum menyalin/memulihkan database.
+Data development tetap disimpan, sehingga setup berikutnya bisa menyalakannya kembali. Script tidak menghapus database atau folder. Perintah cleanup satu kali adalah `./scripts/dev.ps1 cleanup`; jalankan berulang melalui penjadwal lokal ketika menguji retensi. Penjadwalan otomatis ditambahkan pada branch ocr-retention; lihat bagian ketahanan OCR di bawah. Hentikan layanan sebelum menyalin/memulihkan database.
 
 ## Batas verifikasi tahap 0
 
-Fondasi lokal dan kontrak tersedia. Integrasi formulir/hasil frontend, model risiko terlatih, metrik AI, penilaian kualitas OCR menyeluruh, scheduler cleanup dan deployment Azure tetap mengikuti tahap selanjutnya. Rencana 36 kasus dalam TEST_PLAN belum otomatis dijalankan oleh smoke test atau suite unit.
+Fondasi lokal dan kontrak tersedia. Integrasi formulir/hasil frontend, model risiko terlatih, metrik AI, penilaian kualitas OCR menyeluruh, deployment Azure tetap mengikuti tahap selanjutnya; scheduler cleanup lokal tersedia pada pembaruan ocr-retention. Rencana 36 kasus dalam TEST_PLAN belum otomatis dijalankan oleh smoke test atau suite unit.
+
+## Ketahanan OCR dan cleanup otomatis — 2 Desember 2026
+
+Branch `ocr-retention` menambahkan migrasi `ocr_retention_01`. Jalankan migrasi sebelum API/worker versi ini. Job lama dimulai dengan attempts=0; objek yang tercatat dimasukkan ke daftar penghapusan pada migrasi. Kontrak HTTP dan empat status OCR tetap kompatibel dengan frontend.
+
+Worker mengambil lease PostgreSQL 5 menit dengan token kepemilikan, maksimal tiga percobaan, dan timeout Tesseract 90 detik. Gangguan storage sementara dicoba lagi setelah 30/60 detik. Job yang ditinggal worker mati dapat diproses setelah lease habis; hasil dari lease lama tidak diterima. Kegagalan proses/timeout, Blob hilang, atau teks kosong langsung terminal. Koneksi antrean/database memakai jeda bertahap maksimum 30 detik. Tidak menambah Redis/Celery.
+
+Screenshot dihapus setelah hasil terminal tersimpan. Jika storage gagal, catatan penghapusan minimal tetap tersedia tanpa gambar, teks atau token. Cleanup memisahkan penghapusan metadata kedaluwarsa dari penghapusan Blob, mencoba ulang objek tertunda, dan menyapu objek prefix `ocr/` yang berumur lebih dari 24 jam. Penghapusan metadata diproses dalam batch 100; penghapusan Blob juga dibaca dalam batch 100. Cleanup memakai advisory lock PostgreSQL lintas proses. Kelompok database lain tetap dijalankan jika satu kelompok gagal.
+
+Dari root repo pada PowerShell Windows:
+
+```powershell
+./scripts/cleanup-task.ps1 install
+./scripts/cleanup-task.ps1 status
+./scripts/cleanup-task.ps1 run
+./scripts/cleanup-task.ps1 uninstall
+```
+
+Task bernama `CERNO-Cleanup-<hash checkout>` berjalan setiap 15 menit dan saat pengguna saat ini login. Pythonw berjalan tanpa jendela; task tidak menyimpan password, tidak meminta elevated run level, tidak menyalakan database/storage, dan tidak menjalankan dua instance bersamaan. `StartWhenAvailable` menangani jadwal terlewat. Pengguna harus login; laptop mati/tidur, dependensi mati, atau storage gagal dapat menunda penghapusan fisik. API tetap menolak akses data kedaluwarsa segera. Jangan menyatakan penghapusan fisik 24 jam dijamin pada laptop yang tidak tersedia. Untuk berpindah/menghapus checkout, uninstall task dahulu lalu install dari lokasi baru.
+
+`./scripts/dev.ps1 cleanup` tetap berjalan sekali. Output JSON berisi jumlah dihapus, kegagalan, dan durasi; exit 1 berarti kegagalan parsial/dependensi, exit 0 berarti berhasil atau instance lain sedang berjalan. Periksa `LastTaskResult` saat State sudah Ready, bukan Running (267009 berarti masih berjalan). Log worker/cleanup ada di `.local/logs/`, dirotasi harian dan dibersihkan setelah 14 hari ketika proses menulis/mulai kembali. Log tidak berisi payload, token, connection string, stderr OCR atau traceback SDK. Retensi log Azure/backup/soft delete belum dikonfigurasi oleh tahap lokal ini.
+
+Retensi tetap mengikuti ARCHITECTURE.md: hasil/OCR 24 jam, riwayat/feedback 30 hari, sesi maksimal 7 hari, hash pelapor 7 hari; laporan pending 30 hari, accepted 90 hari sejak keputusan, rejected/duplicate 30 hari sejak keputusan; audit 90 hari. Riwayat memiliki snapshot tersendiri dan tetap tersedia setelah hasil sementara dihapus. Ringkasan analisis Admin kini hanya menghitung hasil yang belum kedaluwarsa.
+
+Verifikasi terbatas: tujuh tes terkait OCR/retensi diperiksa (satu ekspektasi cleanup lama disesuaikan, lalu kasus terkait yang berubah dijalankan ulang dan lulus); migrasi diterapkan pada database lokal development/test; satu smoke disposable PostgreSQL + Azurite + Tesseract Indonesia lulus untuk OCR nyata, penghapusan Blob, expiry metadata dan kelangsungan snapshot riwayat. Task terpasang dan pemicu manual menghasilkan exit 0. Tidak menjalankan suite backend penuh, build/smoke frontend, atau 36 kasus TEST_PLAN. Uji mati paksa proses nyata, tidur/reboot Windows, dan outage Azure nyata belum dilakukan; lease/retry diuji dengan kondisi terkontrol. Script smoke lokal di `.local/retention-smoke.py` tidak masuk Git.

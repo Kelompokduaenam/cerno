@@ -41,67 +41,126 @@ def extract_text(image_bytes: bytes) -> str:
 
 
 def _process_job(db: Session, job_id: str) -> bool:
-    """Return True when queue message can be acknowledged."""
-    job = db.get(OcrJob, job_id)
+    from datetime import timedelta
+    from uuid import uuid4
+    from sqlalchemy import select
+    from azure.core.exceptions import ResourceNotFoundError
+    from app.db import as_utc
+    from .infrastructure.models import BlobDeletion
+    now = utcnow()
+    job = db.scalar(select(OcrJob).where(OcrJob.id == job_id).with_for_update())
     if job is None:
+        db.rollback()
         return True
-    if not is_accessible(job.expires_at, utcnow()):
-        delete_screenshot(job.object_key)
-        db.delete(job)
-        db.commit()
+    if as_utc(job.expires_at) <= now:
+        db.rollback()
         return True
     if job.status in {"completed", "failed"}:
+        db.rollback()
         return True
+    if (job.lease_until and as_utc(job.lease_until) > now) or (job.next_attempt_at and as_utc(job.next_attempt_at) > now):
+        db.rollback()
+        return False
+    if job.attempts >= 3:
+        job.status = "failed"
+        job.error_code = "OCR_RETRY_EXHAUSTED"
+        db.commit()
+        return True
+    lease = str(uuid4())
+    job.attempts += 1
+    job.lease_token = lease
+    job.lease_until = now + timedelta(minutes=5)
     job.status = "processing"
+    key = job.object_key
+    db.commit()
+    extracted, code, transient = None, None, False
+    try:
+        extracted = extract_text(download_screenshot(key))
+        if not extracted:
+            code = "OCR_EMPTY_TEXT"
+    except ResourceNotFoundError:
+        code = "OCR_BLOB_NOT_FOUND"
+    except (FileNotFoundError, subprocess.TimeoutExpired, RuntimeError):
+        code = "OCR_PROCESS_FAILED"
+    except Exception:
+        transient = True
+    db.expire_all()
+    job = db.scalar(select(OcrJob).where(OcrJob.id == job_id).with_for_update())
+    if not job or job.lease_token != lease or not job.lease_until or as_utc(job.lease_until) <= utcnow() or as_utc(job.expires_at) <= utcnow():
+        db.rollback()
+        return False
+    job.lease_token = None
+    job.lease_until = None
+    if transient and job.attempts < 3:
+        job.status = "queued"
+        job.next_attempt_at = utcnow() + timedelta(seconds=30 * job.attempts)
+        db.commit()
+        return False
+    if transient:
+        code = "OCR_RETRY_EXHAUSTED"
+    job.status = "failed" if code else "completed"
+    job.error_code = code
+    job.extracted_text = None if code else extracted
+    marker = db.get(BlobDeletion, key)
+    if marker:
+        marker.due_at = utcnow()
+    else:
+        db.add(BlobDeletion(object_key=key, due_at=utcnow()))
     db.commit()
     try:
-        image = download_screenshot(job.object_key)
-        extracted = extract_text(image)
-    except (FileNotFoundError, subprocess.TimeoutExpired, RuntimeError):
-        job.status = "failed"
-        job.error_code = "OCR_PROCESS_FAILED"
+        delete_screenshot(key)
+        marker = db.get(BlobDeletion, key)
+        if marker:
+            db.delete(marker)
         db.commit()
-        delete_screenshot(job.object_key)
-        return True
     except Exception:
         db.rollback()
-        # An Azure outage is retried by Queue Storage after visibility timeout.
-        logger.warning("OCR storage operation failed for job %s", job_id)
-        return False
-    job.extracted_text = extracted
-    job.status = "completed" if extracted else "failed"
-    job.error_code = None if extracted else "OCR_EMPTY_TEXT"
-    db.commit()
-    delete_screenshot(job.object_key)
+        logger.warning("ocr_blob_delete_pending")
     return True
 
 
 def run_worker_once() -> bool:
     queue = get_queue_client()
-    message = next(iter(queue.receive_messages(messages_per_page=1, visibility_timeout=120)), None)
+    message = next(iter(queue.receive_messages(messages_per_page=1, visibility_timeout=300)), None)
     if message is None:
         return False
+    from uuid import UUID
+    try:
+        UUID(message.content)
+    except (ValueError, TypeError, AttributeError):
+        queue.delete_message(message.id, message.pop_receipt)
+        logger.warning("ocr_invalid_queue_message")
+        return True
     with SessionLocal() as db:
         acknowledge = _process_job(db, message.content)
+        if not acknowledge:
+            from app.db import as_utc
+            job = db.get(OcrJob, message.content)
+            due = job.lease_until or job.next_attempt_at if job else None
+            delay = max(1, min(300, int((as_utc(due) - utcnow()).total_seconds()) + 1)) if due else 30
+            queue.update_message(message.id, message.pop_receipt, visibility_timeout=delay)
     if acknowledge:
         queue.delete_message(message.id, message.pop_receipt)
     return True
 
 
 def run_worker_forever(poll_interval: float = 2.0) -> None:
+    delay = poll_interval
     while True:
         try:
             processed = run_worker_once()
+            delay = poll_interval
         except KeyboardInterrupt:
             return
         except Exception:
-            logger.exception("OCR worker operation failed")
+            logger.warning("ocr_worker_dependency_unavailable")
             processed = False
+            delay = min(30, max(5, delay * 2))
         if not processed:
-            time.sleep(poll_interval)
+            time.sleep(delay)
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    logging.getLogger("azure").setLevel(logging.WARNING)
+    from app.operations import configure
+    configure("ocr-worker")
     run_worker_forever()

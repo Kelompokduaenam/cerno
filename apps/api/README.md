@@ -84,3 +84,7 @@ Invoke-RestMethod "$api/analyses/$($hasil.id)" -Headers @{ 'X-Access-Token' = $h
 Untuk uji integrasi PostgreSQL, siapkan database disposable dengan nama berakhiran `_test`, jalankan migrasi terhadapnya, lalu set `DATABASE_URL` dan `CERNO_TEST_DATABASE_URL` ke URL database itu sebelum `pytest`. Uji OCR memakai mock untuk kegagalan deterministik, dan satu uji manual dengan Tesseract, Azurite, PostgreSQL, serta screenshot berbahasa Indonesia memeriksa jalur nyata.
 
 Dari root repo, `./scripts/dev.ps1 test` memilih `.env.testing` pada proses anak dan memastikan URL engine sesuai database tes. Suite awal memiliki satu tes integrasi lintas modul yang mencakup banyak request; jumlah test function tidak sama dengan jumlah kasus worksheet. Hasil tahap 0 tercatat di [docs/STAGE_0.md](../../docs/STAGE_0.md).
+
+## Worker dan retensi otomatis
+
+Pembaruan 2 Desember 2026: worker memakai lease 5 menit, retry storage maksimal 3 percobaan (30/60 detik), fencing token, dan cleanup Blob yang dapat dicoba kembali terpisah dari metadata kedaluwarsa. Jalankan migrasi Alembic sebelum worker/API. Scheduler lokal: `./scripts/cleanup-task.ps1 install|status|run|uninstall` dari root. Petunjuk operasional dan batas bukti tes ada di [panduan lokal](../../docs/LOCAL_DEVELOPMENT.md#ketahanan-ocr-dan-cleanup-otomatis--2-desember-2026). Penghapusan fisik memerlukan database/storage dan laptop yang tersedia; API tetap menolak akses saat kedaluwarsa.

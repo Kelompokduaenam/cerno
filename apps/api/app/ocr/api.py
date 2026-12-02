@@ -1,6 +1,8 @@
 """Public screenshot upload and protected OCR polling endpoints."""
 
 from io import BytesIO
+from datetime import timedelta
+from app.db import utcnow
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, Header, Request, Response, UploadFile
@@ -14,7 +16,7 @@ from app.errors import problem
 from app.security import hash_token, new_token
 
 from .application import get_authorized_job
-from .infrastructure.models import OcrJob
+from .infrastructure.models import OcrJob, BlobDeletion
 from .infrastructure.storage import delete_screenshot, enqueue_job, upload_screenshot
 
 
@@ -73,12 +75,13 @@ async def create_ocr_job(request: Request, response: Response, screenshot: Uploa
     token = new_token()
     job_id = str(uuid4())
     object_key = f"ocr/{job_id}.png"
-    job = OcrJob(id=job_id, token_hash=hash_token(token), status="queued", object_key=object_key)
+    job = OcrJob(id=job_id, token_hash=hash_token(token), status="queued", object_key=object_key, expires_at=utcnow() + timedelta(hours=24))
     try:
         db.add(job)
+        db.add(BlobDeletion(object_key=object_key, due_at=job.expires_at))
         db.commit()
         upload_screenshot(object_key, clean_png)
-        enqueue_job(job_id)
+        enqueue_job(job_id, expires_at=job.expires_at)
     except Exception as exc:
         db.rollback()
         # Keep metadata until cleanup so a failed Blob deletion remains discoverable.

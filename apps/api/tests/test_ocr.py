@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from app.db import Base, get_db, utcnow
 from app.ocr.api import router
 from app.ocr.application import validate_ocr_review
-from app.ocr.cleanup import cleanup_expired
+from app.ocr.cleanup import cleanup_expired, cleanup_blobs
 from app.ocr.infrastructure.models import OcrJob
 from app.ocr.worker import _process_job
 from app.security import hash_token
@@ -35,7 +35,7 @@ def _client(monkeypatch):
     app.include_router(router)
     app.dependency_overrides[get_db] = db_override
     monkeypatch.setattr("app.ocr.api.upload_screenshot", lambda key, body: None)
-    monkeypatch.setattr("app.ocr.api.enqueue_job", lambda job_id: None)
+    monkeypatch.setattr("app.ocr.api.enqueue_job", lambda job_id, **kwargs: None)
     monkeypatch.setattr("app.ocr.api.delete_screenshot", lambda key: None)
     return TestClient(app), engine
 
@@ -70,7 +70,7 @@ def test_invalid_image_and_queue_failure(monkeypatch):
     client, engine = _client(monkeypatch)
     bad = client.post("/api/v1/ocr-jobs", files={"screenshot": ("chat.png", b"not an image", "image/png")})
     assert bad.status_code == 422
-    monkeypatch.setattr("app.ocr.api.enqueue_job", lambda job_id: (_ for _ in ()).throw(OSError("queue unavailable")))
+    monkeypatch.setattr("app.ocr.api.enqueue_job", lambda job_id, **kwargs: (_ for _ in ()).throw(OSError("queue unavailable")))
     unavailable = client.post("/api/v1/ocr-jobs", files={"screenshot": ("chat.png", _png(), "image/png")})
     assert unavailable.status_code == 503
     with Session(engine) as db:
@@ -104,4 +104,6 @@ def test_cleanup_removes_expired_metadata_and_blob(monkeypatch):
         db.commit()
         assert cleanup_expired(db) == 1
         assert db.get(OcrJob, job.id) is None
+        monkeypatch.setattr("app.ocr.cleanup.expired_objects", lambda now: iter([]))
+        assert cleanup_blobs(db)["blob_failures"] == 0
     assert deleted == ["ocr/expired.png"]
