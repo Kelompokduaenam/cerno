@@ -1,0 +1,8 @@
+# Sumber dan atribusi
+
+Dokumen ini menginventarisasi sumber, bukan memberi lisensi baru atau keputusan hukum atas artefak turunan.
+
+- Teks: [Dataset SMS Spam Indonesia, Bob Steward di Kaggle](https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia). Manifest historis menyebut CC BY-SA 4.0 berdasarkan dokumentasi arsip asli v1.0. Bukti primer dan identitas pencipta asal belum dituntaskan pada audit ini. Jangan menganggap akun pengunggah pasti pemilik hak sumber asli.
+- URL: Linh Dam Minh dan Hung Tran Cong, [URL-Phish V2](https://data.mendeley.com/datasets/65z9twcx3r/2), DOI 10.17632/65z9twcx3r.2, diterbitkan 9 Maret 2026. Halaman penerbit diperiksa 3 Desember 2026 dan menyebut CC BY 4.0. Sumber penyusun yang disebut penerbit adalah ROR dan PhishTank. Catatan izin internal sebelumnya bukan kesimpulan tentang hak distribusi publik model.
+- PSL: [Public Suffix List](https://publicsuffix.org/list/), proyek yang dikelola komunitas. Snapshot identik dengan freeze, SHA-1 4fbf845143fc9b0c7bb11d3956a13ab0d8ff3bd3. Header snapshot menyatakan Mozilla Public License 2.0. Teks lisensi dari [Mozilla](https://www.mozilla.org/media/MPL/2.0/index.f75d2927d3c1.txt) tersedia pada notices/MPL-2.0.txt. Jangan mengganti snapshot dengan versi harian terkini pada release ini.
+- Pengembangan CERNO: tim CERNO, dengan penyiapan data/model oleh Nabila dan kolaborasi tim pada anotasi, review serta finalisasi. Metadata sumber/preprocessing dari handover tetap perlu pemeriksaan kepemilikan sebelum distribusi publik. Kode alat audit dan reproduksi disiapkan dari kebutuhan serta implementasi proyek, tanpa menyalin output notebook atau data pribadi.
