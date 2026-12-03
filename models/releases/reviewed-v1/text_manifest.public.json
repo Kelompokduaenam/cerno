@@ -1,0 +1,120 @@
+{
+  "model_name": "cerno-text-risk",
+  "model_version": "reviewed-v1-7ec3dceff26e-75701caa",
+  "task": "text_risk",
+  "labels": [
+    "non_risky",
+    "risky"
+  ],
+  "positive_label": "risky",
+  "threshold": 0.575,
+  "runtime": {
+    "python": "3.13.14",
+    "libraries": {
+      "numpy": "2.3.5",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.8.0",
+      "joblib": "1.5.3"
+    }
+  },
+  "evaluation": {
+    "split": "test",
+    "sample_count": 152,
+    "metrics": {
+      "precision": 0.9629629629629629,
+      "recall": 0.9629629629629629,
+      "macro_f1": 0.9774814814814814,
+      "positive_f1": 0.9629629629629629,
+      "pr_auc_average_precision": 0.9958810051402643,
+      "tn": 124,
+      "fp": 1,
+      "fn": 1,
+      "tp": 26,
+      "roc_auc": 0.9991111111111111,
+      "brier_uncalibrated": 0.009606912819796734,
+      "per_class": {
+        "non_risky": {
+          "precision": 0.992,
+          "recall": 0.992,
+          "f1-score": 0.992,
+          "support": 125.0
+        },
+        "risky": {
+          "precision": 0.9629629629629629,
+          "recall": 0.9629629629629629,
+          "f1-score": 0.9629629629629629,
+          "support": 27.0
+        },
+        "accuracy": 0.9868421052631579,
+        "macro avg": {
+          "precision": 0.9774814814814814,
+          "recall": 0.9774814814814814,
+          "f1-score": 0.9774814814814814,
+          "support": 152.0
+        },
+        "weighted avg": {
+          "precision": 0.9868421052631579,
+          "recall": 0.9868421052631579,
+          "f1-score": 0.9868421052631579,
+          "support": 152.0
+        }
+      }
+    }
+  },
+  "hyperparameters": {
+    "C": 10,
+    "class_weight": "balanced",
+    "ngram": [
+      [
+        1,
+        1
+      ],
+      [
+        3,
+        4
+      ]
+    ],
+    "threshold": 0.575,
+    "validation_target_met": true,
+    "precision": 1.0,
+    "recall": 0.9629629629629629,
+    "macro_f1": 0.9885740058633391,
+    "positive_f1": 0.9811320754716981,
+    "pr_auc_average_precision": 0.995221027479092,
+    "tn": 125,
+    "fp": 0,
+    "fn": 1,
+    "tp": 26
+  },
+  "score_calibrated": false,
+  "dataset": {
+    "source": "https://www.kaggle.com/datasets/bobsteward/dataset-sms-spam-indonesia",
+    "license": "CC BY-SA 4.0 (dokumentasi arsip sumber asli v1.0)",
+    "split_sha256": "bb67037288509dc276102d0dfbe9c0b68331ead6e97074f5dc7fa213b73b6575",
+    "clean_rows": 1015,
+    "class_counts": {
+      "non_risky": 823,
+      "risky": 192
+    },
+    "split_counts": {
+      "non_risky": {
+        "train": 573,
+        "validation": 125,
+        "test": 125
+      },
+      "risky": {
+        "train": 138,
+        "validation": 27,
+        "test": 27
+      }
+    },
+    "seed": 42
+  },
+  "artifact": {
+    "file": "text_model.joblib",
+    "sha256": "7ec3dceff26e6ae696ae8384b99b234c2f32caca63e9b24ee31e0e52b038744d"
+  },
+  "documentation_only": true,
+  "publication_status": "HOLD",
+  "not_a_runtime_manifest": "Original manifest remains immutable and local, this sanitized summary is not accepted by the backend loader."
+}

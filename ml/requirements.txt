@@ -1,0 +1,3 @@
+# Match the known reviewed runtime. No installer/training hooks.
+-r ../apps/api/requirements-ai.txt
+pandas==2.2.3

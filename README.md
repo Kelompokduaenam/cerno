@@ -21,3 +21,7 @@ Frontend aktif menggunakan React/Vite di `apps/frontend/`; backend FastAPI di `a
 **Anggota 1:** Galang Swastika Ramadhan - 24/538251/TK/59692
  
 **Anggota 2:** Farand Hafiz - 24/540618/TK/60027
+
+## Model dan kode reproduksi
+
+Metadata, model card dan [status publikasi model](models/releases/reviewed-v1/PUBLICATION_STATUS.md) tersedia tanpa binary. [Alat audit dan reproduksi offline](ml/README.md) tidak berjalan pada startup atau CI/CD. Status publikasi saat ini HOLD, model aktif tidak berubah.

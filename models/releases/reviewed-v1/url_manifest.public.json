@@ -1,0 +1,111 @@
+{
+  "model_name": "cerno-url-risk",
+  "model_version": "reviewed-v1-0012f9b6753c-75701caa",
+  "task": "url_risk",
+  "labels": [
+    "benign",
+    "phishing"
+  ],
+  "positive_label": "phishing",
+  "threshold": 0.675,
+  "runtime": {
+    "python": "3.13.14",
+    "libraries": {
+      "numpy": "2.3.5",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.8.0",
+      "joblib": "1.5.3"
+    }
+  },
+  "evaluation": {
+    "split": "test",
+    "sample_count": 17201,
+    "metrics": {
+      "precision": 0.6768072289156627,
+      "recall": 0.9049536850583971,
+      "macro_f1": 0.8643280946793461,
+      "positive_f1": 0.7744270205066345,
+      "pr_auc_average_precision": 0.8780504473001964,
+      "tn": 13645,
+      "fp": 1073,
+      "fn": 236,
+      "tp": 2247,
+      "roc_auc": 0.971133822781981,
+      "brier_uncalibrated": 0.07958484407507048,
+      "per_class": {
+        "benign": {
+          "precision": 0.9829983430588575,
+          "recall": 0.9270960728359832,
+          "f1-score": 0.9542291688520578,
+          "support": 14718.0
+        },
+        "phishing": {
+          "precision": 0.6768072289156627,
+          "recall": 0.9049536850583971,
+          "f1-score": 0.7744270205066345,
+          "support": 2483.0
+        },
+        "accuracy": 0.923899773268996,
+        "macro avg": {
+          "precision": 0.8299027859872601,
+          "recall": 0.9160248789471901,
+          "f1-score": 0.8643280946793461,
+          "support": 17201.0
+        },
+        "weighted avg": {
+          "precision": 0.938799021134693,
+          "recall": 0.923899773268996,
+          "f1-score": 0.9282743560887483,
+          "support": 17201.0
+        }
+      }
+    }
+  },
+  "hyperparameters": {
+    "C": 10,
+    "class_weight": "balanced",
+    "ngram": null,
+    "threshold": 0.675,
+    "validation_target_met": true,
+    "precision": 0.6585971446306642,
+    "recall": 0.8559903186768858,
+    "macro_f1": 0.8471301764688711,
+    "positive_f1": 0.744430801613752,
+    "pr_auc_average_precision": 0.8243287918110852,
+    "tn": 13792,
+    "fp": 1100,
+    "fn": 357,
+    "tp": 2122
+  },
+  "score_calibrated": false,
+  "dataset": {
+    "source": "https://data.mendeley.com/datasets/65z9twcx3r/2",
+    "license": "CC BY 4.0",
+    "split_sha256": "96d43b62e1fdc2940716f02189b2b28e7b309c79e058ba83b7e261f6b7afb124",
+    "clean_rows": 115061,
+    "class_counts": {
+      "benign": 98543,
+      "phishing": 16518
+    },
+    "split_counts": {
+      "benign": {
+        "train": 68933,
+        "validation": 14892,
+        "test": 14718
+      },
+      "phishing": {
+        "train": 11556,
+        "validation": 2479,
+        "test": 2483
+      }
+    },
+    "seed": 42
+  },
+  "artifact": {
+    "file": "url_model.joblib",
+    "sha256": "0012f9b6753c75812993bfb28fe6b3bbd07042d8232099764bbdfb49d0f845dd"
+  },
+  "documentation_only": true,
+  "publication_status": "HOLD",
+  "not_a_runtime_manifest": "Original manifest remains immutable and local, this sanitized summary is not accepted by the backend loader."
+}
