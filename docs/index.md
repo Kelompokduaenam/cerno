@@ -1,99 +1,200 @@
-# Cerno
+---
+layout: cerno
+title: CERNO — Bedakan sebelum percaya
+cerno_page: index
+permalink: /
+description: CERNO — proyek akhir Teknologi Informasi UGM. Sistem pendukung keputusan untuk menilai risiko pesan, tautan, dan tangkapan layar.
+---
 
-**Nama Kelompok**  
-**LAB 1.2 PERUMUSAN PERMASALAHAN**
+<section class="hero" markdown="block">
 
-**Anggota dan NIM Kelompok**  
-1. Galang Swastika Ramadhan - 24/538251/TK/59692
-2. Farand Hafiz - 24/538251/TK/59692
-3. Nabila Putri Barokah - 24/541890/TK/60132
+<div aria-hidden="true" class="hero-art" markdown="0"></div>
 
-**Project Senior Project TI**
+<div aria-hidden="true" class="hero-glow" markdown="0"></div>
 
-Departemen Teknik Elektro dan Teknologi Informasi, Fakultas Teknik, Universitas Gadjah Mada
+<div class="shell hero-content" markdown="block">
 
-[Modul 1_26.pdf](./Modul%201_26.pdf)
+<span class="signal-dot"></span> Senior Project TI · Kelompok 26
+{: .eyebrow}
 
-[Modul 2_26.pdf](./Modul%202_26.pdf)
+# Bedakan<br>sebelum<br>*percaya.*
 
-# MODUL 2
+Di antara sebuah pesan dan keputusan, selalu ada ruang untuk memeriksa. CERNO membantu Anda mengenali risiko komunikasi digital sebelum bertindak.
+{: .hero-lead}
 
-### Metodologi SDLC
+<div class="hero-actions" markdown="block">
 
-Metodologi yang digunakan dalam pengembangan Cerno adalah **Agile dengan kerangka kerja Scrumban**. Metodologi ini dipilih karena pengembangan Cerno melibatkan beberapa komponen yang perlu dikembangkan dan diuji secara bertahap, seperti baseline model AI, OCR, analisis risiko, database, serta layanan eksternal.
+<div class="md-link-row" markdown="0"><a class="primary-button" href="#demo">Jelajahi demonstrasi <span aria-hidden="true">↓</span></a></div>
 
-Scrumban menggabungkan struktur perencanaan dari Scrum dengan fleksibilitas dan visualisasi alur kerja dari Kanban. Pendekatan ini memungkinkan tim untuk membagi pekerjaan dengan jelas, membatasi pekerjaan yang sedang berlangsung, melakukan evaluasi secara berkala, serta menyesuaikan prioritas berdasarkan kebutuhan dan dependensi pekerjaan.
+<div class="md-link-row" markdown="0"><a class="text-link" href="documentation.html">Baca dokumentasi <span aria-hidden="true">↗</span></a></div>
 
-Pemilihan Scrumban juga sesuai dengan kondisi tim yang berukuran kecil. Dengan adanya pembatasan pekerjaan aktif, setiap anggota dapat lebih fokus terhadap tugas yang sedang dikerjakan. Selain itu, hasil pengembangan dapat ditinjau secara berkala sehingga apabila ditemukan kendala pada model AI, OCR, maupun layanan pihak ketiga, tim dapat melakukan penyesuaian dan perbaikan pada tahap berikutnya.
+</div>
 
-### Tujuan Produk
+Teknologi Informasi · DTETI · Fakultas Teknik UGM
+{: .hero-note}
 
-Cerno merupakan aplikasi web yang ditujukan untuk membantu pengguna dalam menilai tingkat risiko dari sebuah pesan teks, tautan, maupun tangkapan layar percakapan berbahasa Indonesia sebelum pengguna mengeklik tautan atau melakukan transaksi.
+</div>
 
-Sistem memberikan hasil berupa tingkat risiko, skor risiko terukur, indikator yang ditemukan, serta rekomendasi tindakan yang dapat dilakukan pengguna. Cerno tidak bertujuan memberikan kepastian mutlak bahwa suatu pesan aman atau merupakan penipuan, tetapi membantu pengguna memahami risiko berdasarkan indikator yang ditemukan sebelum mengambil tindakan.
+<div aria-hidden="true" class="hero-index" markdown="0">01 — PENGENALAN PROYEK</div>
 
-### Pengguna Potensial
+</section>
 
-Cerno memiliki beberapa kelompok pengguna dengan kebutuhan yang berbeda, yaitu:
+<section class="shell editorial" id="tentang" markdown="block">
 
-**Pengunjung**  
-  Pengunjung merupakan pengguna umum yang dapat menganalisis teks pesan, URL, maupun tangkapan layar. Pengunjung juga dapat mengoreksi hasil teks OCR, melihat hasil analisis dan tingkat risiko, mengirimkan laporan komunitas secara anonim, serta memberikan feedback terhadap hasil analisis.
+<div class="section-marker" markdown="0"><span>01</span> / LATAR BELAKANG</div>
 
-**Pengguna Berakun**  
-  Pengguna berakun memiliki seluruh kemampuan pengunjung dan memperoleh fitur tambahan berupa penyimpanan riwayat analisis. Pengguna dapat melihat detail hasil analisis sebelumnya serta menghapus riwayat pribadi yang dimilikinya.
+<div class="two-col" markdown="block">
 
-**Moderator**  
-  Moderator bertugas melakukan peninjauan terhadap laporan komunitas yang telah dibuat secara anonim dan melalui proses redaksi. Moderator dapat menentukan apakah suatu laporan diterima, ditolak, atau dikategorikan sebagai duplikat, serta meninjau feedback pengguna.
+<div markdown="block">
 
-**Admin**  
-  Admin bertanggung jawab terhadap pemantauan sistem secara keseluruhan. Admin dapat memantau statistik operasional melalui dashboard, mengevaluasi performa model AI, mengidentifikasi kegagalan layanan OCR atau layanan pihak ketiga, serta melakukan moderasi sistem secara penuh.
+## Pesan yang meyakinkan<br>belum tentu *tepercaya.*
 
-### Use Case
+Permintaan mendesak, tautan yang menyerupai kanal resmi, atau permintaan kode rahasia dapat menyulitkan seseorang mengambil keputusan.
+{: .lead}
 
-Use case Cerno dirancang untuk menggambarkan interaksi antara setiap jenis pengguna dengan sistem berdasarkan fungsi dan kebutuhan masing-masing.
+CERNO dirancang untuk pengguna Indonesia yang ingin memeriksa pesan, URL, dan tangkapan layar percakapan sebelum mengeklik tautan, memberikan informasi sensitif, atau bertransaksi.
 
-Proses utama sistem berfokus pada analisis risiko. Pengguna dapat memberikan input berupa teks, URL, atau tangkapan layar percakapan. Untuk tangkapan layar, sistem melakukan ekstraksi teks menggunakan OCR yang kemudian harus ditinjau dan dapat dikoreksi oleh pengguna sebelum proses analisis dilakukan.
+</div>
 
-Setelah input siap dianalisis, sistem memproses data untuk menghasilkan tingkat risiko, skor risiko, indikator yang ditemukan, serta rekomendasi tindakan. Selain proses analisis utama, CERNO juga menyediakan fitur akun, riwayat analisis, laporan komunitas, feedback, moderasi, dan dashboard admin.
+<aside class="quote-visual" markdown="0"><span class="eyebrow amber">CONTOH PESAN FIKTIF</span><blockquote>“Akun Anda akan diblokir. Segera kirim kode OTP untuk verifikasi.”</blockquote><div class="annotation"><span>01</span> Tekanan waktu</div><div class="annotation"><span>02</span> Permintaan kredensial</div><small>Contoh ilustratif; bukan kutipan pesan pengguna.</small></aside>
 
-### Functional Requirements
+</div>
 
-Functional requirements yang dirancang untuk Cerno meliputi:
+</section>
 
-- Sistem dapat mengekstrak teks dari input yang diberikan pengguna.
-- Sistem meminta pengguna untuk meninjau atau mengoreksi hasil OCR sebelum analisis akhir dilakukan.
-- Sistem menghasilkan indikator risiko, skor, dan tingkat risiko beserta rekomendasi tindakan.
-- Sistem dapat terhubung dengan database threat intelligence untuk mencari reputasi URL.
-- Sistem menyediakan fitur pembuatan kredensial dan login bagi pengguna berakun.
-- Sistem menyediakan penyimpanan, penampilan detail, dan penghapusan riwayat analisis pribadi.
-- Sistem menyediakan formulir laporan komunitas secara anonim serta fitur feedback.
-- Sistem menyediakan dashboard yang memuat statistik layanan OCR dan informasi yang diperlukan untuk kebutuhan moderasi serta pemantauan sistem.
+<section class="solution band" markdown="block">
 
-### Entity Relationship Diagram
+<div class="shell" markdown="block">
 
-Perancangan Entity Relationship Diagram digunakan untuk menggambarkan struktur data dan hubungan antarentitas yang digunakan dalam Cerno.
+<div class="section-marker" markdown="0"><span>02</span> / SOLUSI</div>
 
-Database mencakup data yang berkaitan dengan analisis, OCR, model, feedback, riwayat pengguna, laporan komunitas, moderasi, dan audit. Struktur tersebut dirancang untuk mendukung penyimpanan data operasional sekaligus mendukung proses analisis risiko dan penyajian bukti melalui konsep **Explainable Risk Score**.
+<div class="split-title" markdown="block">
 
-### Low-Fidelity Wireframe
+## Bukan sekadar skor.<br>*Alasan sebelum keputusan.*
 
-Low-fidelity wireframe digunakan untuk merancang struktur dan alur antarmuka Cerno sebelum masuk ke tahap implementasi.
+Alur pemeriksaan sederhana, dengan rincian yang dapat ditelusuri. Pengguna tidak perlu masuk untuk menganalisis bahan.
 
-Halaman yang dirancang meliputi:
+</div>
 
-- **Homepage**, sebagai halaman awal dan akses menuju fitur utama.
-- **Dashboard**, untuk menampilkan informasi dan statistik sistem.
-- **Analisis**, sebagai halaman untuk memasukkan teks, URL, maupun tangkapan layar.
-- **Hasil**, untuk menampilkan tingkat risiko, skor, indikator, dan rekomendasi.
-- **Laporkan**, untuk mengirimkan laporan komunitas secara anonim.
-- **Admin Page**, untuk kebutuhan pemantauan dan moderasi sistem.
+<div class="feature-flow" markdown="block">
 
-Perancangan antarmuka juga memperhatikan adanya proses peninjauan hasil OCR sebelum analisis akhir dilakukan agar pengguna dapat memperbaiki hasil ekstraksi teks apabila terdapat kesalahan.
+<article markdown="0"><span class="feature-index">01 / Aa</span><h3>Pesan teks</h3><p>Kenali indikator aturan dan sinyal model teks bahasa Indonesia.</p></article>
 
-### Gantt Chart
+<article markdown="0"><span class="feature-index">02 / ://</span><h3>Tautan</h3><p>Periksa struktur URL dan sinyal komunitas tanpa mengunjungi alamat tujuan.</p></article>
 
-Perencanaan pengembangan Cerno dilakukan dalam kurun waktu satu semester dengan tahapan yang disesuaikan berdasarkan kebutuhan dan dependensi antarbagian sistem.
+<article markdown="0"><span class="feature-index">03 / OCR</span><h3>Tangkapan layar</h3><p>Ekstrak teks, tinjau atau koreksi hasil OCR, lalu jalankan analisis.</p></article>
 
-Tahapan pengembangan mencakup pengembangan baseline model AI dan rule-based indicator, pembangunan alur URL lexical analysis dan threat-intelligence lookup, perancangan database PostgreSQL, pengembangan frontend dan backend API, integrasi frontend dengan backend, pembangunan infrastruktur cloud, integrasi OCR dan message queue, serta pengujian sistem.
+</div>
 
-Pada tahap akhir, tim melakukan evaluasi performa sistem, mitigasi keamanan SSRF, pengujian model OCR, bug fixing, dokumentasi hasil, pengujian kesiapan akhir, dan persiapan demonstrasi.
+<div class="solution-foot" markdown="0"><strong>Hasil yang dapat dijelaskan.</strong><p>Tingkat risiko, indeks 0–100, bukti, status pemeriksaan, keterbatasan, dan rekomendasi tindakan.</p><a class="text-link" href="documentation.html#fitur">Fitur lengkap ↗</a></div>
+
+</div>
+
+</section>
+
+<section class="shell demo-section" id="demo" markdown="block">
+
+<div class="section-marker" markdown="0"><span>03</span> / DEMONSTRASI VISUAL</div>
+
+<div class="split-title" markdown="block">
+
+## Satu guardian.<br>*Tiga kondisi.*
+
+Coba simulasi tampilan hasil CERNO. Setiap kondisi menggunakan artwork wayang dan orb asli; warna selalu disertai label risiko.
+
+</div>
+
+{% include cerno-demo-toolbar.html %}
+
+{% include cerno-demo-scene.html %}
+
+{% include cerno-demo-disclaimer.html %}
+
+{% include cerno-demo-noscript.html %}
+
+<div class="live-link" markdown="block">
+
+<div markdown="0"><strong>Ingin memeriksa bahan sebenarnya?</strong><p>Gunakan deployment aplikasi CERNO, bukan simulasi GitHub Pages ini.</p></div>
+
+<div class="md-link-row" markdown="0"><a class="primary-button" href="https://cerno-kelompok26.japanwest.cloudapp.azure.com/" rel="noopener noreferrer" target="_blank">Buka aplikasi CERNO ↗</a></div>
+
+</div>
+
+</section>
+
+<section class="band architecture" markdown="block">
+
+<div class="shell" markdown="block">
+
+<div class="section-marker" markdown="0"><span>04</span> / TEKNOLOGI</div>
+
+<div class="split-title" markdown="block">
+
+## Dirancang untuk<br>*dapat ditelusuri.*
+
+Frontend dan API terpisah secara modular. Model, aturan, OCR, dan basis data bekerja dalam satu alur pemeriksaan.
+
+</div>
+
+{% include cerno-architecture-flow.html %}
+
+{% include cerno-score-formula.html %}
+
+Hybrid-risk-v1 berlaku ketika model final dan konfigurasi hybrid aktif. Poin komunitas tidak dapat menciptakan risiko tinggi sendiri. Skor bukan probabilitas penipuan.
+{: .fine}
+
+<div class="md-link-row" markdown="0"><a class="text-link" href="documentation.html#arsitektur">Baca arsitektur &amp; alasan pemilihan teknologi ↗</a></div>
+
+</div>
+
+</section>
+
+<section class="shell evaluation" id="evaluasi" markdown="block">
+
+<div class="section-marker" markdown="0"><span>05</span> / EVALUASI</div>
+
+<div class="split-title" markdown="block">
+
+## Model yang diuji.<br>*Batas yang diakui.*
+
+Hasil historis classifier final-review-v1 pada split test, sebagaimana tercatat dalam model card. Bukan akurasi keseluruhan aplikasi.
+
+</div>
+
+{% include cerno-model-metrics.html %}
+
+<div class="evidence-note" markdown="0"><strong>Evaluasi berbeda, klaim berbeda.</strong><p>Evaluasi kebijakan hybrid menggunakan split validation, bukan test independen. Reputasi URL eksternal belum dikonfigurasi dalam implementasi yang disertakan. Binary model masih berstatus HOLD untuk publikasi.</p><a class="text-link" href="documentation.html#evaluasi">Lihat metrik dan keterbatasan ↗</a></div>
+
+</section>
+
+<section class="team band" markdown="block">
+
+<div class="shell" markdown="block">
+
+<div class="section-marker" markdown="0"><span>06</span> / TIM PENGEMBANG</div>
+
+## Dikembangkan oleh<br>*Kelompok 26.*
+
+<div class="team-list" markdown="block">
+
+<div markdown="0"><span>Ketua</span><strong>Nabila Putri Barokah</strong></div>
+
+<div markdown="0"><span>Anggota</span><strong>Galang Swastika Ramadhan</strong></div>
+
+<div markdown="0"><span>Anggota</span><strong>Farand Hafiz</strong></div>
+
+</div>
+
+Program Studi Teknologi Informasi · Departemen Teknik Elektro dan Teknologi Informasi · Fakultas Teknik · Universitas Gadjah Mada
+
+<div class="team-links" markdown="block">
+
+<div class="md-link-row" markdown="0"><a class="text-link" href="documentation.html">Dokumentasi proyek ↗</a></div>
+
+<div class="md-link-row" markdown="0"><a class="text-link" href="lab-archive.html">Arsip praktikum ↗</a></div>
+
+</div>
+
+</div>
+
+</section>

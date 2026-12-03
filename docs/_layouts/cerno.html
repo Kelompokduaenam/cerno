@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <meta name="theme-color" content="#0a1519">
+  <title>{{ page.title | escape }}</title>
+  <link rel="icon" href="{{ '/pages-assets/favicon-safe.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ '/pages-assets/site.css' | relative_url }}">
+  <script defer src="{{ '/pages-assets/site.js' | relative_url }}"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Lewati navigasi</a>
+{% case page.cerno_page %}
+{% when 'index' %}{% include cerno-index-header.html %}
+{% when 'documentation' %}{% include cerno-documentation-header.html %}
+{% when 'lab-archive' %}{% include cerno-lab-archive-header.html %}
+{% endcase %}
+<main id="main">
+{{ content }}
+</main>
+{% case page.cerno_page %}
+{% when 'index' %}{% include cerno-index-footer.html %}
+{% when 'documentation' %}{% include cerno-documentation-footer.html %}
+{% when 'lab-archive' %}{% include cerno-lab-archive-footer.html %}
+{% endcase %}
+</body>
+</html>
