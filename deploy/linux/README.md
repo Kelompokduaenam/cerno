@@ -1,5 +1,7 @@
 # CERNO — satu VM Azure
 
+Otomasi push `main` tersedia melalui [panduan CI/CD](cicd/README.md). Perlu pemasangan handler SSH dan secret GitHub satu kali; tidak otomatis aktif hanya dengan membuat file workflow.
+
 Profil utama: `https`, PostgreSQL dan storage lokal dalam OS disk VM. Tidak membutuhkan akun Azure Storage. Panduan lama VPS/storage eksternal telah digantikan.
 
 ## Persiapan
