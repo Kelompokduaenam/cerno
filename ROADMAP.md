@@ -371,6 +371,8 @@ Skenario demo minimum: analisis pesan sah â†’ analisis pesan berisiko dan URL â†
 
 Subscription kampus merupakan tujuan deployment, bukan dependensi untuk menjalankan roadmap lokal ini. Sesudah checklist selesai, tim memeriksa akses, kebijakan, layanan yang diizinkan, kuota CPU/RAM, region, dan biaya subscription sebelum membuat resource.
 
+Pembaruan 2 Desember 2026 (`linux-deployment`): paket [deployment Linux](deploy/linux/README.md) menyiapkan Compose untuk VPS dengan proxy yang sudah ada atau HTTPS mandiri pada VM bersih, PostgreSQL privat, model final read-only, worker OCR, migrasi, cleanup berkala, backup/restore dan satu smoke staging. Registrasi demo production dapat dibuka melalui opt-in tanpa mengklaim verifikasi email. Pemeriksaan paket terbatas pada konfigurasi/sintaks dan kebijakan registrasi; build image, runtime Linux, koneksi Storage dan deploy VPS/Azure belum dilakukan. Berikutnya isi konfigurasi privat, konfirmasi izin Storage eksternal, build/start di VPS, lalu satu smoke sebelum memakai paket yang sama di VM Azure H-1 presentasi. Tidak mengevaluasi ulang dataset AI.
+
 Pertahankan rancangan arsitektur: backend modular monolith, model sebagai komponen CERNO, PostgreSQL, Blob privat, Queue Storage, worker OCR terpisah sebagai proses, dan satu origin web/API. Pilihan layanan cloud tetap menunggu verifikasi subscription. Perbedaan hosting frontend React/Vite dari rencana Next.js perlu tercatat sebelum deployment.
 
 Bekal dari tahap lokal adalah konfigurasi environment, artefak model, perintah migrasi/worker/cleanup, pemeriksaan kesiapan, dependency yang dapat direproduksi, dan laporan resource/latensi. Tahap Azure berikutnya mencakup container, rahasia/identitas layanan, routing TLS, backup, monitoring, limiter bersama, jadwal cleanup, serta verifikasi retensi storage. Sebelum pendaftaran publik, selesaikan verifikasi email, pemulihan akun dan kebutuhan keamanan Admin yang ditetapkan arsitektur.
@@ -384,3 +386,5 @@ Pedoman kurasi, split, serta evaluasi juga mengikuti dokumentasi primer berikut;
 - [scikit-learn: model evaluation](https://scikit-learn.org/stable/modules/model_evaluation.html).
 
 Tahap 0 kini memiliki implementasi dan bukti pengujian pada docs/STAGE_0.md. Resource Azure belum dibuat. Gunakan gerbang tiap tahap untuk memperbarui status berdasarkan bukti berikutnya; jangan menyamakan kelulusan fondasi dengan MVP lengkap.
+
+Pembaruan 3 Desember 2026: paket azure-single-vm menggantikan rencana staging VPS, memakai storage lokal dan antrean PostgreSQL. Build/runtime Azure masih menunggu deployment; dataset AI tidak diuji ulang. Panduan deploy/linux/README.md.

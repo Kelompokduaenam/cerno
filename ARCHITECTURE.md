@@ -5,7 +5,7 @@
 | Proyek | CERNO — *Bedakan sebelum percaya* |
 | Jenis | Rancangan arsitektur aplikasi dan catatan keputusan |
 | Status | Dokumen kerja; belum seluruh keputusan disahkan |
-| Versi | 0.15 |
+| Versi | 0.16 |
 | Tanggal pembaruan | 2 Desember 2026 |
 
 > Dokumen ini menjadi sumber konteks arsitektur selama diskusi dan implementasi. Pernyataan berstatus **ditetapkan** berasal dari ruang lingkup produk atau ketentuan proyek yang sudah tercatat. **Usulan** adalah arah rancangan yang masih dapat berubah. **Terbuka** berarti membutuhkan keputusan atau pembuktian. Teknologi yang disebut dalam usulan belum berarti sudah diimplementasikan.
@@ -182,6 +182,7 @@ Katalog route ringkas tercantum pada Bagian 3.6. OpenAPI dari kode menjadi acuan
 - Setiap route privat memeriksa peran dan kepemilikan objek; akses ditolak secara default. Mutasi berbasis sesi memerlukan `X-CSRF-Token`. Login mengeluarkan token CSRF terikat sesi; `GET /auth/csrf` memulihkannya setelah refresh tanpa membatalkan token tab lain. Server hanya menyimpan hash token; token CSRF diturunkan melalui HMAC dengan pemisahan konteks dari token sesi acak. Jangan menaruh token sesi atau CSRF di web storage. [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
 - Server memeriksa Origin/Referer bila tersedia dan menolak Fetch Metadata cross-site untuk mutasi API dan pengambilan CSRF. Origin lokal disepakati `http://localhost:5173`; Vite meneruskan `/api` ke FastAPI pada port 8000. Klien CLI tanpa metadata browser tetap dapat mengakses API; mutasi privat tetap memerlukan cookie dan CSRF. Cookie lokal HTTP menggunakan `Secure=false` hanya di development; production memakai Secure dan satu origin HTTPS.
 - Verifikasi email dan pemulihan kata sandi direncanakan sebelum pendaftaran publik dibuka; layanan pengiriman email belum dipilih. MFA untuk Admin direncanakan sebelum layanan dibuka untuk masyarakat umum.
+- Pengecualian demo/staging yang disetujui 2 Desember 2026: production dapat membuka registrasi tanpa verifikasi melalui `ALLOW_UNVERIFIED_REGISTRATION=true` secara eksplisit. Default tetap tertutup; email akun tidak dianggap terverifikasi. Kebijakan ini untuk pengujian terawasi, bukan penyelesaian fitur verifikasi email. Konfigurasi paket Linux memakai opt-in ini; layanan masyarakat umum tetap mengikuti persyaratan di atas.
 
 ### 3.6 Katalog route API awal
 
@@ -193,7 +194,7 @@ Katalog route ringkas tercantum pada Bagian 3.6. OpenAPI dari kode menjadi acuan
 | Analisis | `GET /analyses/{id}` | Token sementara yang sah atau pemilik hasil | Membuka hasil selama masa akses yang berlaku. |
 | OCR | `POST /ocr-jobs` | Pengunjung | Upload screenshot dan mulai pekerjaan OCR; respons awal `202 Accepted`. |
 | OCR | `GET /ocr-jobs/{id}` | Token pekerjaan yang sah | Membaca status dan teks OCR untuk review. |
-| Akun | `POST /auth/register` | Pengunjung | Mendaftar sebagai pengguna biasa; verifikasi email harus tersedia sebelum pendaftaran publik dibuka. |
+| Akun | `POST /auth/register` | Pengunjung | Mendaftar sebagai pengguna biasa; production ditutup secara default, pengecualian demo terawasi melalui opt-in registrasi tanpa verifikasi. |
 | Akun | `POST /auth/login` | Pengunjung | Membuat sesi login melalui cookie aman. |
 | Akun | `POST /auth/logout` | Pengguna berakun/Admin | Mencabut sesi saat ini. |
 | Akun | `GET /auth/me` | Pengguna berakun/Admin | Mengambil identitas dan peran sesi aktif. |
@@ -390,3 +391,7 @@ Setiap keputusan final sebaiknya mencatat tanggal, opsi yang dipertimbangkan, al
 - `output/week2/diagram/README-diagram.md` — use case, ERD, privasi, dan keputusan rancangan data logis.
 - `output/week2/tahap1/Modul 1 - Pembentukan Kelompok & Perumusan Masalah.txt` — ketentuan proyek satu semester dan deployment pada Azure departemen.
 - `wireframe/` — prototipe antarmuka; data dan interaksinya masih berupa wireframe.
+
+### Profil satu VM Azure (3 Desember 2026)
+
+OCR_BACKEND=local-postgres memakai screenshot privat di OS disk dan antrean PostgreSQL (readiness, SKIP LOCKED dan lease). Adapter Azure/Azurite tetap tersedia untuk pengembangan lama. Tidak ada Azure Storage tambahan. Semua data/model tetap privat.
