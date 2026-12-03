@@ -6,7 +6,8 @@ import { Button } from "../Button";
 import type { User } from "../../auth/AuthProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { api } from "../../lib/api";
-export default function LoginSheet({ onClose, onSuccess = onClose }: { onClose: () => void; onSuccess?: (user: User) => void }) {
+import type { Risk } from "../../types";
+export default function LoginSheet({ risk = "safe", onClose, onSuccess = onClose }: { risk?: Risk; onClose: () => void; onSuccess?: (user: User) => void }) {
   const auth = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [register, setRegister] = useState(false);
@@ -30,7 +31,7 @@ export default function LoginSheet({ onClose, onSuccess = onClose }: { onClose: 
     } finally { inFlight.current = false; setPending(false); }
   };
   return <Sheet title={register ? "Buat akun CERNO" : "Masuk ke CERNO"} eyebrow="Akun pribadi" onClose={onClose} variant="auth">
-    <div className="auth-intro"><span className="auth-logo"><img src={`${import.meta.env.BASE_URL}assets/logo-safe.svg`} alt="" /></span><div><strong>Riwayat pribadi, kendali Anda.</strong><p>Masuk untuk menyimpan hasil dan melihat riwayat. Pemeriksaan tetap bisa dilakukan tanpa akun.</p></div></div>
+    <div className={`auth-intro auth-intro--${risk}`}><span className="auth-logo"><img src={`${import.meta.env.BASE_URL}assets/logo-${risk}.svg`} alt="" /></span><div><strong>Riwayat pribadi, kendali Anda.</strong><p>Masuk untuk menyimpan hasil dan melihat riwayat. Pemeriksaan tetap bisa dilakukan tanpa akun.</p></div></div>
     <form onSubmit={submit} noValidate>
       <label className="field-label" htmlFor="email">Email</label><input id="email" type="email" className="field" placeholder="nama@email.com" autoComplete="email" maxLength={320} value={email} onChange={e => setEmail(e.target.value)} disabled={pending} />
       <label className="field-label" htmlFor="password">Kata sandi</label><div className="password-field"><input id="password" type={showPassword ? "text" : "password"} className="field" placeholder="Minimal 8 karakter" autoComplete={register ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} disabled={pending} /><button type="button" className="password-toggle" aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"} aria-pressed={showPassword} onClick={() => setShowPassword(v => !v)}><Icon name="eye" /></button></div>

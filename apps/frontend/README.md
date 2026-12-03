@@ -97,21 +97,30 @@ Additional browser check (Python Playwright, Pillow, Chromium, and TypeScript):
 python tests/check-atmosphere-audio.py
 ```
 
-## Perbaikan integrasi frontend — 2 Desember 2026
+## Eye-origin reveal — performance revision
 
-Branch frontend-integration-fixes memperbaiki tiga temuan review tanpa mengubah backend atau desain utama:
+- Replaced the previous full-screen crossfade, oversized radial bloom, animated blur/drop-shadows, and screen-blended transition layers with one circular `clip-path` animation on the incoming original background, plus a small local eye flash. The incoming artwork is revealed spatially from the original SVG's coordinates, not recolored or faded in globally.
+- The eye position is calculated from `object-fit: cover` and the actual `object-position` on each viewport, including portrait layouts. The unchanged source trace is retained alongside a tightly cropped mask with the same path. The initial eye flash lasts around 700 ms; the complete reveal lasts 1,180 ms, with the first 153 ms reserved for ignition.
+- Only the three images for the selected light/dark theme are mounted and predecoded. At rest only one image is visible; during reveal the outgoing background stays behind the incoming background. Animation resources and temporary classes are removed on completion, cancellation, resize, theme change, or reduced-motion preference change. No eye reveal on a pure theme change, reset, or unchanged risk.
+- Removed live backdrop blur from the stage rail/input and screen blending from idle fog/glints; kept translucent controls, ambient motion, original artwork, orb motion and result audio. Existing backend and dependency manifests remain untouched.
+- Verification: 21/21 Node tests (including recursive TypeScript syntax); 12/12 offline Chromium eye reveal scenarios (3 viewport sizes × 2 modes × 2 changed risk levels), cancellation and reduced-motion checks. Sampled RAF frame intervals in this environment: median 16.7 ms, p95 33.3 ms. These are fixture-based timing observations, not a guarantee of device FPS or a production React/backend test. Full build requires local installed dependencies.
 
-- Request dan animasi hasil dipisah. Saat POST analisis OCR masih berjalan, tombol pembatalan nonaktif. Setelah respons valid diterima, tombol **Tampilkan hasil sekarang** hanya menghentikan jeda animasi dan menyajikan respons yang sama, tanpa POST kedua. Result hanya dikonsumsi sekali, termasuk saat tombol dan timer selesai bersamaan. Teks/URL tetap dapat dibatalkan saat request berlangsung.
-- Pergantian alur/logout/unmount membatalkan request lama dan mencegah respons usang muncul. Job OCR yang status konsumsinya tidak pasti akibat jaringan, abort, 5xx atau 409 tidak ditawarkan ulang; file/teks tetap dapat digunakan untuk OCR baru sesuai konteks. Tidak mengulang POST otomatis dan tidak menambahkan browser storage sensitif.
-- Metrik model mendukung struktur per_class/macro/weighted dan support. Rincian dapat dibuka, angka memakai locale Indonesia, nilai kosong/tidak valid memakai placeholder, tanpa [object Object]. Rasio tetap skala 0–1; support adalah jumlah sampel. Komponen yang sama dipakai pada detail dan Admin.
+```sh
+npm test
+node tests/render-scenes.cjs /tmp/cerno-eye-scenes
+python tests/check-eye-reveal.py /tmp/cerno-eye-scenes
+```
 
-### Runner tes lokal
+### Bidirectional eye ignition (current revision)
 
-Setelah `npm ci`, jalankan `npm test` dan `npm run build` dari apps/frontend. Build/typecheck tetap TypeScript 7. Fixture tes memakai alias devDependency **typescript-compiler-api** yang dipin ke TypeScript 5.9.3 melalui tests/helpers/compiler.cjs. Tidak membutuhkan TypeScript global atau NODE_PATH. Utilitas render fixture dan pemeriksaan audio Python memakai helper yang sama; transpile fixture bukan pengganti typecheck produksi.
+This supersedes the earlier one-way 1,180 ms reveal described above.
+- Same-theme risk changes in either direction use the same original eye trace and clipped artwork. Reset from suspicious/danger to idle therefore ignites the green eye before returning to green. Safe-to-idle (no colour change) and light/dark switching do not replay the risk reveal.
+- Timeline: 0–320 ms local eye ignition while outgoing artwork stays fully visible; 320–520 ms first local colour spread; 520–1,600 ms radial propagation. Orb arrival is calculated from its actual on-screen distance using the same wave timeline. Score/title/chips and idle decoration are paced around that arrival. Input remains usable immediately; no new delay on the API request.
+- The old independent orb CSS opacity transition was removed; one WAAPI colour handoff prevents stale third-colour layers on repeated transitions. Temporary effects are cleaned up on completion, resize, interruption and reduced-motion changes. Theme changes remain independent; no added dependencies or changes to backend, original assets or audio logic.
+- Verification: 22 Node tests including recursive TS/TSX transpile syntax; 24/24 directional Chromium checkpoints across both themes and 3 viewport sizes; 4/4 real-time transitions; interrupted transition and reduced-motion checks. Offline fixtures use actual component markup, CSS and the production animation helper, not a running React/API application. Frame interval median 16.7 ms, p95 33.3 ms in this environment; hardware performance may vary. Production build and full backend integration remain unverified here.
 
-### Bukti verifikasi perbaikan
-
-- Satu production build (TypeScript + Vite) lulus.
-- Rangkaian npm test awal: 20/21 lulus; satu pemeriksaan wiring audio mengunci bentuk kode lama. Tes tersebut diperbarui untuk alur reveal baru, lalu hanya file tes audio dijalankan ulang: 4/4 lulus. Tiga regresi baru memeriksa konsumsi hasil sekali, pencegahan hasil usang, serta render metrik bertingkat/null/nonfinite.
-- Satu sesi browser Playwright pada React sebenarnya lulus: POST OCR ditahan, tombol batal nonaktif, hasil diterima sebelum animasi selesai, tombol reveal menampilkan respons dengan tepat satu POST; metrik per kelas/support/null tampil benar. Respons API/OCR diinjeksi agar timing terkontrol, bukan uji OCR mesin/backend hidup. Artefak lokal: .local/frontend-fixes-smoke.js.
-- Tidak menjalankan ulang suite backend, model/dataset, seluruh fixture visual/responsif atau seluruh alur E2E. Backend dan binary tidak berubah.
+### Contour glow refinement (latest)
+- The eye now uses the exact source trace plus a pre-rendered 528×352 transparent glow mask (about 19 KB), with a smooth transparent perimeter. No oval, animated blur/filter, or animated shadow in the ignition. Only opacity is animated on the local glow; the existing spatial reveal remains bidirectional. Light mode uses a more saturated core, dark mode uses a luminous core.
+- Orb halo and crystal reflection pause/hide during the reveal, then resume at completion; the halo extends beyond the opaque crystal. Login and registration retain the active risk palette and original status logo; the primary light-mode button uses a darker shade for legibility.
+- Reduced motion explicitly disables sheet opening animations. No dependency or backend changes.
+- Validation: 24/24 Node tests (including recursive syntax), 24/24 offline Chromium bidirectional transition checkpoints, 4/4 natural-duration transitions, interruption and reduced-motion checks, 48/48 panel scenarios. Headless fixture RAF intervals: median 16.7 ms, p95 33.4 ms; actual device performance may differ. The full React/Vite production build and live API integration were not tested because project dependencies are unavailable here.

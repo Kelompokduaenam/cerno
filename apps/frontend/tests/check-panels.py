@@ -9,7 +9,7 @@ def load(page,theme,risk,panel):
     html=re.sub(r'src="/assets/([^\"]+)"',lambda m:'src="data:image/svg+xml;base64,'+base64.b64encode((assets/m.group(1)).read_bytes()).decode()+'"',html)
     page.set_content(html)
     page.evaluate('Promise.all([...document.images].map(i=>i.decode()))')
-    page.wait_for_timeout(50)
+    page.evaluate("document.fonts.ready.then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))")
 issues=[]; cases=0
 with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE','/usr/bin/chromium'),args=['--no-sandbox']); page=browser.new_page(reduced_motion='reduce')

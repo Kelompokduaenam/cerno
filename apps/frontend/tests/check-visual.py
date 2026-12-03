@@ -14,7 +14,7 @@ def load(page,theme,state):
  page.set_content(re.sub(r'src="/assets/([^"]+)"',lambda m:'src="'+encoded[m.group(1)]+'"',html));page.evaluate('Promise.all([...document.images].map(i=>i.decode()))')
 def box(page):return page.locator('.guardian-wrap').bounding_box()
 def same(a,b):return all(abs(a[k]-b[k])<.5 for k in ['x','y','width','height'])
-patch='''({state,html})=>{const next=new DOMParser().parseFromString(html,'text/html');const q=s=>document.querySelector(s),n=s=>next.querySelector(s);for(const s of ['.app','.center-stage','.guardian','.input-area'])q(s).className=n(s).className;for(const s of ['.wayang-artwork','.guardian-orb']){const t=[...next.querySelectorAll(s)];[...document.querySelectorAll(s)].forEach((e,i)=>e.className=t[i].className)}for(const s of ['.wayang-ripple','.guardian-arrival','.risk-heading','.evidence-cloud','.scan-caption','.idle-caption','.idle-atmosphere','.idle-orbits']){q(s)?.remove();const e=n(s);if(e)q('.'+e.parentElement.classList[0]).append(e.cloneNode(true))}for(const s of ['.guardian-readout','.input-area'])q(s).innerHTML=n(s).innerHTML;window.cernoMotion.syncOrbRotation(q('.orb-rotor'),state,matchMedia('(prefers-reduced-motion: reduce)').matches);}'''
+patch='''({state,html})=>{window.eyeCleanup?.();const previous=document.querySelector('.wayang-artwork--active');const next=new DOMParser().parseFromString(html,'text/html');const q=s=>document.querySelector(s),n=s=>next.querySelector(s);for(const s of ['.app','.center-stage','.guardian','.input-area'])q(s).className=n(s).className;for(const s of ['.wayang-artwork','.guardian-orb']){const t=[...next.querySelectorAll(s)];[...document.querySelectorAll(s)].forEach((e,i)=>e.className=t[i].className)}const incoming=q('.wayang-artwork--active');if(previous!==incoming&&['safe','suspicious','danger'].includes(state)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)window.eyeCleanup=window.cernoEye.revealFromEye(q('.wayang-backdrop'),previous,incoming,q('.wayang-eye-flash'));for(const s of ['.guardian-arrival','.risk-heading','.evidence-cloud','.scan-caption','.idle-caption','.idle-atmosphere','.idle-orbits']){q(s)?.remove();const e=n(s);if(e)q('.'+e.parentElement.classList[0]).append(e.cloneNode(true))}for(const s of ['.guardian-readout','.input-area'])q(s).innerHTML=n(s).innerHTML;window.cernoMotion.syncOrbRotation(q('.orb-rotor'),state,matchMedia('(prefers-reduced-motion: reduce)').matches);}'''
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_EXECUTABLE','/usr/bin/chromium'),args=['--no-sandbox']);page=browser.new_page(reduced_motion='reduce')
  for w,h in [(1549,960),(971,602),(1658,856),(1366,768),(390,844),(320,568),(1920,800)]:
@@ -35,19 +35,19 @@ with sync_playwright() as p:
   page.set_viewport_size({'width':w,'height':h})
   for theme in ['light','dark']:
    for risk in states[2:]:
-    load(page,theme,'idle');page.add_script_tag(path=str(root/'motion-test.js'));anchor=box(page);issues=[]
+    load(page,theme,'idle');page.add_script_tag(path=str(root/'motion-test.js'));page.add_script_tag(path=str(root/'eye-test.js'));anchor=box(page);issues=[]
     page.evaluate(patch,{'html':(root/f'{theme}-scanning.html').read_text(),'state':'scanning'});page.wait_for_timeout(130)
     a=page.evaluate("getComputedStyle(document.querySelector('.orb-rotor')).transform");page.wait_for_timeout(140);b=page.evaluate("getComputedStyle(document.querySelector('.orb-rotor')).transform")
     if a==b or b=='none':issues.append('rotation stopped')
     if not same(anchor,box(page)):issues.append('scan moved anchor')
     page.evaluate(patch,{'html':(root/f'{theme}-{risk}.html').read_text(),'state':risk});page.wait_for_timeout(230)
     if risk!='safe':
-     op=page.evaluate("+getComputedStyle(document.querySelector('.wayang-artwork--active')).opacity")
-     if not 0<op<1:issues.append(f'no intermediate background {op}')
+     clip=page.evaluate("getComputedStyle(document.querySelector('.wayang-artwork--active')).clipPath")
+     if not clip.startswith('circle('):issues.append(f'no spatial reveal {clip}')
     if not same(anchor,box(page)):issues.append('result moved anchor')
     if w==1658 and theme=='dark' and risk=='danger':page.screenshot(path=str(root/'transition.png'))
     page.wait_for_timeout(1150)
-    result=page.evaluate('''()=>{const q=s=>document.querySelector(s),op=s=>+getComputedStyle(q(s)).opacity;const names=s=>q(s).getAnimations({subtree:true}).filter(a=>a.playState==='running').map(a=>a.animationName);return {bg:op('.wayang-artwork--active'),orb:op('.guardian-orb--active'),previous:[...document.querySelectorAll('.wayang-artwork:not(.wayang-artwork--active)')].map(e=>+getComputedStyle(e).opacity),rotation:getComputedStyle(q('.orb-rotor')).transform,score:op('.guardian-readout strong'),chips:names('.evidence-cloud'),guardian:names('.guardian'),wayang:names('.wayang-backdrop')}}''')
+    result=page.evaluate('''()=>{const q=s=>document.querySelector(s),op=s=>+getComputedStyle(q(s)).opacity;const names=s=>q(s).getAnimations({subtree:true}).filter(a=>a.playState==='running').map(a=>a.animationName);return {bg:op('.wayang-artwork--active'),orb:op('.guardian-orb--active'),previous:[...document.querySelectorAll('.wayang-artwork:not(.wayang-artwork--active)')].map(e=>getComputedStyle(e).visibility==='visible'),rotation:getComputedStyle(q('.orb-rotor')).transform,score:op('.guardian-readout strong'),chips:names('.evidence-cloud'),guardian:names('.guardian'),wayang:names('.wayang-backdrop')}}''')
     if result['bg']!=1 or result['orb']!=1 or any(result['previous']):issues.append('background/orb did not settle')
     if result['rotation'] not in ('none','matrix(1, 0, 0, 1, 0, 0)'):issues.append('rotation did not settle')
     if result['score']!=1:issues.append('score invisible')

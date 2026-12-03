@@ -12,11 +12,10 @@ const HistorySheet = lazy(() => import("./components/sheets/HistorySheet"));
 const LoginSheet = lazy(() => import("./components/sheets/LoginSheet"));
 const AdminSheet = lazy(() => import("./components/sheets/AdminSheet"));
 import { updateBrand } from "./lib/branding";
-import { ScanRequest } from "./lib/scanRequest";
 import { finishScanMotion } from "./lib/motion";
 import { ResultAudio, soundPreference, persistSoundPreference } from "./lib/resultAudio";
 import Sheet from "./components/Sheet";
-import { api, ApiError } from "./lib/api";
+import { api } from "./lib/api";
 import { riskOf, messageOf, validateAnalysis, analysisPayload } from "./lib/contracts";
 import type { Analysis, OcrJob, HistoryDetail } from "./lib/contracts";
 import type { GuardianState, InputMode, Risk, SheetName } from "./types";
@@ -36,8 +35,6 @@ export default function App() {
   useEffect(() => { try { localStorage.setItem("cerno-theme", dark ? "dark" : "light"); } catch {} }, [dark]);
   useEffect(() => { updateBrand(guardian); }, [guardian]);
   const sharedResult = useRef(new URLSearchParams(window.location.hash.slice(1)));
-  const activeScan = useRef<ScanRequest<Analysis> | null>(null);
-  const [scanAction, setScanAction] = useState<"wait" | "cancel" | "reveal">("cancel");
   const request = useRef<AbortController | null>(null);
   const saveRequest = useRef<AbortController | null>(null);
   const [error, setError] = useState("");
@@ -64,8 +61,8 @@ export default function App() {
   const isResult = guardian === "safe" || guardian === "suspicious" || guardian === "danger";
   const stageClass = guardian === "danger" ? "theme-danger" : guardian === "suspicious" ? "theme-amber" : "theme-safe";
   const closeSheet = () => { if (sheet === "login") pendingSave.current = null; setSheet(null); };
-  const cancelAnalysis = () => { if (activeScan.current?.source === "screenshot") setJob(null); activeScan.current?.cancel(); activeScan.current = null; setScanAction("cancel"); resultAudio.stop(); request.current?.abort(); request.current = null; saveRequest.current?.abort(); saveRequest.current = null; };
-  useEffect(() => () => { activeScan.current?.cancel(); request.current?.abort(); saveRequest.current?.abort(); }, []);
+  const cancelAnalysis = () => { resultAudio.stop(); request.current?.abort(); request.current = null; saveRequest.current?.abort(); saveRequest.current = null; };
+  useEffect(() => () => { request.current?.abort(); saveRequest.current?.abort(); }, []);
   useEffect(() => {
     if (previousOwner.current && previousOwner.current !== auth.user?.id) {
       pendingSave.current = null; cancelAnalysis(); setAnalysis(null); setGuardian("idle");
@@ -76,25 +73,13 @@ export default function App() {
   const showResult = (result: Analysis, history = false) => {
     const valid = validateAnalysis(result); setAnalysis(valid); setMode(valid.input_type); setGuardian(riskOf(valid)); setHistorical(history);
   };
-  const presentResult = async (scan: ScanRequest<Analysis>, valid: Analysis, started: number, audio = false) => {
-    if (!scan.accept(valid) || activeScan.current !== scan) return;
-    setScanAction("reveal");
-    await finishScanMotion(started, scan.motion.signal);
-    if (activeScan.current !== scan) return;
-    const result = scan.take();
-    if (!result) return;
-    activeScan.current = null; request.current = null; setScanAction("cancel");
-    showResult(result);
-    if (audio && soundEnabledRef.current) resultAudio.play(riskOf(result));
-    if (scan.source === "screenshot") { setJob(null); setScreenshot(null); }
-  };
   useEffect(() => {
     let controller: AbortController | null = null;
     const open = (params: URLSearchParams) => {
       const id = params.get("analysis"), token = params.get("token");
       if (!id || !token) return;
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
-      cancelAnalysis(); controller?.abort(); const scan = new ScanRequest<Analysis>("shared"); activeScan.current = scan; controller = scan.controller; request.current = controller;
+      cancelAnalysis(); controller?.abort(); controller = new AbortController(); request.current = controller;
       const signal = controller.signal;
       const scanStarted = performance.now();
       pendingSave.current = null; setGuardian("scanning"); setAnalysis(null); setError(""); setSheet(null); setValue(""); setJob(null); setScreenshot(null); setSaveNotice("");
@@ -102,7 +87,8 @@ export default function App() {
         .then(async result => {
           if (signal.aborted) return;
           const valid = validateAnalysis({ ...result, access_token: token });
-          await presentResult(scan, valid, scanStarted);
+          await finishScanMotion(scanStarted, signal);
+          if (!signal.aborted) showResult(valid);
         })
         .catch(e => { if (!signal.aborted) { setError(messageOf(e)); setGuardian("idle"); } });
     };
@@ -115,24 +101,16 @@ export default function App() {
     if (source === "screenshot" && (!text.trim() || !ocr || ocr.status !== "completed")) { if (screenshot) setSheet("ocr"); return; }
     if (!text.trim()) return;
     if (soundEnabledRef.current) resultAudio.arm();
-    const scan = new ScanRequest<Analysis>(source); activeScan.current = scan;
-    const controller = scan.controller; request.current = controller;
-    setScanAction(source === "screenshot" ? "wait" : "cancel");
+    const controller = new AbortController(); request.current = controller;
     const scanStarted = performance.now();
     setSheet(null); setAnalysis(null); setError(""); setSaveNotice(""); setGuardian("scanning");
     try {
       const result = await api<Analysis>("/analyses", { method: "POST", signal: controller.signal, body: JSON.stringify(analysisPayload(source, text, ocr)) });
       if (controller.signal.aborted) return;
       const valid = validateAnalysis(result);
-      await presentResult(scan, valid, scanStarted, true);
-    } catch (e) {
-      if (!controller.signal.aborted && activeScan.current === scan) {
-        const uncertain = source === "screenshot" && (!(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.status === 409);
-        if (uncertain) setJob(null);
-        activeScan.current = null; request.current = null; setScanAction("cancel");
-        setError(messageOf(e) + (uncertain ? " Status penggunaan job OCR tidak dapat dipastikan. Mulai OCR baru atau gunakan masukan teks." : "")); setGuardian("idle");
-      }
-    }
+      await finishScanMotion(scanStarted, controller.signal);
+      if (!controller.signal.aborted) { showResult(valid); if (soundEnabledRef.current) resultAudio.play(riskOf(valid)); if (source === "screenshot") { setJob(null); setScreenshot(null); } }
+    } catch (e) { if (!controller.signal.aborted) { setError(messageOf(e)); setGuardian("idle"); } }
   };
   const saveResult = async (result: Analysis) => {
     if (saving.current || !result.access_token) return;
@@ -160,7 +138,7 @@ export default function App() {
     setSaveNotice(""); setError(""); setSheet("detail");
   };
   const reset = () => { cancelAnalysis(); pendingSave.current = null; setSheet(null); setGuardian("idle"); setAnalysis(null); setValue(""); setScreenshot(null); setJob(null); setError(""); setSaveNotice(""); };
-  const cancelScan = () => { const scan = activeScan.current; if (scan?.phase === "revealing") { scan.skip(); return; } if (scan?.source === "screenshot") return; cancelAnalysis(); setGuardian("idle"); setAnalysis(null); setError(""); };
+  const cancelScan = () => { cancelAnalysis(); setGuardian("idle"); setAnalysis(null); setError(""); };
   const changeMode = (next: InputMode) => { if (next === mode) return; reset(); setMode(next); };
 
   const toggleTheme = (button: HTMLButtonElement) => {
@@ -211,7 +189,7 @@ export default function App() {
           mode={mode} setMode={setMode} value={value} setValue={setValue}
           guardian={guardian} isResult={isResult} risk={risk} score={analysis?.risk_score ?? 0}
           screenshot={screenshot} onSelectScreenshot={file => { setScreenshot(file); setJob(null); }}
-          onAnalyze={() => runAnalysis()} onReset={reset} onCancel={cancelScan} scanAction={scanAction} openSheet={setSheet}
+          onAnalyze={() => runAnalysis()} onReset={reset} onCancel={cancelScan} openSheet={setSheet}
         />
         {error && <div className="stage-error" role="alert">{error}<button type="button" onClick={() => setError("")}>Tutup</button></div>}
         {saveNotice && sheet !== "detail" && <p role="status">{saveNotice}</p>}
@@ -222,7 +200,7 @@ export default function App() {
       {sheet === "ocr" && screenshot && <OcrSheet file={screenshot} job={job} setJob={setJob} onClose={closeSheet} analyze={(text, reviewedJob) => { setValue(text); void runAnalysis(text, "screenshot", reviewedJob); }} />}
       {sheet === "report" && <ReportSheet onClose={closeSheet} />}
       {sheet === "history" && <HistorySheet key={auth.user?.id || auth.status} onClose={closeSheet} openLogin={() => setSheet("login")} openDetail={openHistory} />}
-      {sheet === "login" && <LoginSheet onClose={closeSheet} onSuccess={user => { completedLogin.current = user.id; setSheet(pendingSave.current ? "detail" : null); }} />}
+      {sheet === "login" && <LoginSheet risk={isResult ? risk : "safe"} onClose={closeSheet} onSuccess={user => { completedLogin.current = user.id; setSheet(pendingSave.current ? "detail" : null); }} />}
       {sheet === "admin" && auth.status === "authenticated" && auth.user?.role === "admin" && <AdminSheet onClose={closeSheet} />}
       </Suspense>
     </main>

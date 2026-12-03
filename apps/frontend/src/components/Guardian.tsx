@@ -31,7 +31,7 @@ export default function Guardian({ variant, score }: { variant: GuardianState; s
       </svg>
       <div className="guardian-art">
         <div className="orb-rotor" ref={rotor}>
-          {risks.map(risk => <img key={risk} className={`guardian-orb${sceneRisk(variant) === risk ? " guardian-orb--active" : ""}`} src={`${import.meta.env.BASE_URL}${orbAsset(risk)}`} alt="" width="275" height="275" />)}
+          {risks.map(risk => <img key={risk} data-orb-risk={risk} className={`guardian-orb${sceneRisk(variant) === risk ? " guardian-orb--active" : ""}`} src={`${import.meta.env.BASE_URL}${orbAsset(risk)}`} alt="" width="275" height="275" />)}
         </div>
         <div className="orb-reflection" aria-hidden="true" />
         <div className="guardian-readout" aria-live="polite" aria-atomic="true">
