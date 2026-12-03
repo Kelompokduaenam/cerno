@@ -148,7 +148,24 @@ def prepare(sha):
             raise
         finally:
             archive.unlink(missing_ok=True)
+    normalize_source_permissions(target)
     return {'sha': sha, 'path': str(target), 'env': str(STATE / f'{sha}.env'), 'tag': sha}
+
+
+def normalize_source_permissions(target):
+    """Public source only: data-filter directories inherit the handler's 077 umask.
+
+    Docker COPY preserves these modes, preventing non-root API/migration imports.
+    Keep the release root private and never follow links or touch runtime secrets.
+    Also repair cached releases on retry, not just newly extracted archives.
+    """
+    for path in target.rglob('*'):
+        if path.is_symlink() or path.name == '.release-sha':
+            continue
+        if path.is_dir():
+            path.chmod(0o755)
+        elif path.is_file():
+            path.chmod(0o755 if path.stat().st_mode & 0o100 else 0o644)
 
 
 def promote(release):

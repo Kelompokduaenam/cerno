@@ -2,6 +2,7 @@
 import importlib.util
 from pathlib import Path
 import tempfile
+import os
 import unittest
 from unittest.mock import patch
 
@@ -11,6 +12,24 @@ spec.loader.exec_module(cd)
 
 
 class DeploymentTests(unittest.TestCase):
+    @unittest.skipIf(os.name == 'nt', 'POSIX permissions require Linux')
+    def test_source_permissions_preserve_private_release_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            root.chmod(0o700)
+            package = root / 'apps/api/app/ai'
+            package.mkdir(parents=True)
+            package.chmod(0o700)
+            module = package / 'registry.py'
+            module.write_text('# synthetic public source')
+            marker = root / '.release-sha'
+            marker.write_text('a'*40); marker.chmod(0o600)
+            cd.normalize_source_permissions(root)
+            self.assertEqual(package.stat().st_mode & 0o777, 0o755)
+            self.assertEqual(module.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(root.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(marker.stat().st_mode & 0o777, 0o600)
+
     def test_command_allowlist(self):
         self.assertEqual(cd.parse_command('deploy ' + 'a'*40), 'a'*40)
         for value in ('bash', 'deploy main', 'deploy ' + 'a'*40 + '; id', '--bootstrap /opt/cerno', 'deploy ../x'):
