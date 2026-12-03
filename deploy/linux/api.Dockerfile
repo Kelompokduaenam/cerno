@@ -14,5 +14,9 @@ COPY apps/api/migrations ./migrations
 COPY apps/api/alembic.ini ./
 COPY deploy/linux/cleanup_loop.py /app/cleanup_loop.py
 COPY deploy/linux/verify_models.py /app/verify_models.py
+# Archives extracted by the private deployment handler can contain 0700 dirs.
+# Normalize public source only; runtime models/data/secrets are separate mounts.
+RUN find /app/apps/api/app /app/apps/api/migrations -type d -exec chmod 755 {} +
 USER 10001:10001
+RUN python -c "from app.ai.registry import registry"
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--proxy-headers", "--forwarded-allow-ips", "*"]
