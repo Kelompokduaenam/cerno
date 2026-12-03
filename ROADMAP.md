@@ -388,3 +388,5 @@ Pedoman kurasi, split, serta evaluasi juga mengikuti dokumentasi primer berikut;
 Tahap 0 kini memiliki implementasi dan bukti pengujian pada docs/STAGE_0.md. Resource Azure belum dibuat. Gunakan gerbang tiap tahap untuk memperbarui status berdasarkan bukti berikutnya; jangan menyamakan kelulusan fondasi dengan MVP lengkap.
 
 Pembaruan 3 Desember 2026: paket azure-single-vm menggantikan rencana staging VPS, memakai storage lokal dan antrean PostgreSQL. Build/runtime Azure masih menunggu deployment; dataset AI tidak diuji ulang. Panduan deploy/linux/README.md.
+
+Pembaruan 3 Desember 2026 (`azure-cicd`): workflow aplikasi terpisah dari GitHub Pages, build di VM melalui restricted SSH, rilis berdasarkan SHA main, backup dan rollback hanya saat migrasi/revisi DB tidak berubah. Aktivasi memerlukan instalasi handler administratif, key/secret khusus dan DEPLOY_ENABLED=true. Tujuh simulasi kontrol deploy dan pemeriksaan sintaks lulus; satu deployment Actions nyata belum dijalankan. Dataset/model tetap privat tanpa evaluasi ulang. Panduan deploy/linux/cicd/README.md.

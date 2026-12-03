@@ -1,4 +1,6 @@
 .local/
+**/__pycache__/
+*.pyc
 .playwright-cli/
 # Paket handoff AI internal: dataset, hasil review, notebook dan model kandidat lokal.
 /docs/CERNO_AI_Lengkap_Finalisasi/

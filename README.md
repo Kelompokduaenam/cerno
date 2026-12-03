@@ -11,7 +11,8 @@ Frontend aktif menggunakan React/Vite di `apps/frontend/`; backend FastAPI di `a
 - [Kesepakatan AI dan serah-terima model](docs/MODEL_CONTRACT.md).
 - [Roadmap](ROADMAP.md) dan [rencana pengujian](TEST_PLAN.md).
 - [Hasil tahap 0](docs/STAGE_0.md).
-- [Paket deployment Linux untuk VPS dan Azure](deploy/linux/README.md) — konfigurasi privat, Compose, HTTPS, backup/restore dan smoke staging; runtime Linux belum dijalankan.
+- [Paket deployment Linux untuk VPS dan Azure](deploy/linux/README.md) — konfigurasi privat, Compose, HTTPS, backup/restore dan smoke deployment.
+- [CI/CD aplikasi Azure](deploy/linux/cicd/README.md) — GitHub Actions, build di VM, backup dan rollback terbatas; aktivasi server/secret dilakukan terpisah.
 
 ## Lab 1.2: PERUMUSAN PERMASALAHAN
  
