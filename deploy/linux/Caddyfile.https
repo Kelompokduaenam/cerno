@@ -1,0 +1,6 @@
+{
+    admin off
+}
+{$APP_DOMAIN} {
+    import /etc/caddy/routes.caddy
+}

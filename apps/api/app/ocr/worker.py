@@ -78,9 +78,9 @@ def _process_job(db: Session, job_id: str) -> bool:
         extracted = extract_text(download_screenshot(key))
         if not extracted:
             code = "OCR_EMPTY_TEXT"
-    except ResourceNotFoundError:
+    except (ResourceNotFoundError, FileNotFoundError):
         code = "OCR_BLOB_NOT_FOUND"
-    except (FileNotFoundError, subprocess.TimeoutExpired, RuntimeError):
+    except (subprocess.TimeoutExpired, RuntimeError):
         code = "OCR_PROCESS_FAILED"
     except Exception:
         transient = True
@@ -120,6 +120,21 @@ def _process_job(db: Session, job_id: str) -> bool:
 
 
 def run_worker_once() -> bool:
+    if settings.ocr_backend == 'local-postgres':
+        from sqlalchemy import select, or_
+        now = utcnow()
+        with SessionLocal() as db:
+            job = db.scalar(select(OcrJob).where(
+                OcrJob.enqueued_at.is_not(None), OcrJob.expires_at > now,
+                OcrJob.status.in_(['queued', 'processing']),
+                or_(OcrJob.lease_until.is_(None), OcrJob.lease_until <= now),
+                or_(OcrJob.next_attempt_at.is_(None), OcrJob.next_attempt_at <= now),
+            ).order_by(OcrJob.enqueued_at, OcrJob.id).limit(1).with_for_update(skip_locked=True))
+            if job is None:
+                return False
+            # Keep this row locked until _process_job commits its lease.
+            _process_job(db, job.id)
+            return True
     queue = get_queue_client()
     message = next(iter(queue.receive_messages(messages_per_page=1, visibility_timeout=300)), None)
     if message is None:

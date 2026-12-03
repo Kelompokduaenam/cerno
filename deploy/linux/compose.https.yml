@@ -1,0 +1,5 @@
+# Clean dedicated host only. Never combine with compose.proxy.yml.
+services:
+  web:
+    command: [caddy, run, --config, /etc/caddy/Caddyfile.https, --adapter, caddyfile]
+    ports: ["80:80", "443:443"]

@@ -1,0 +1,124 @@
+name: cerno-staging
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+x-api: &api
+  image: cerno-api:${RELEASE_TAG:?Set RELEASE_TAG}
+  build:
+    context: ../..
+    dockerfile: deploy/linux/api.Dockerfile
+  environment: &api-env
+    ENVIRONMENT: production
+    ALLOW_UNVERIFIED_REGISTRATION: ${ALLOW_UNVERIFIED_REGISTRATION:-false}
+    DATABASE_URL: postgresql+psycopg://cerno:${POSTGRES_PASSWORD:?Set private password}@db:5432/cerno
+    OCR_BACKEND: local-postgres
+    OCR_LOCAL_DIR: /app/.local/ocr
+    OCR_MAX_STORAGE_BYTES: ${OCR_MAX_STORAGE_BYTES:-536870912}
+    OCR_MIN_FREE_BYTES: ${OCR_MIN_FREE_BYTES:-2147483648}
+    OCR_QUEUE_NAME: ${OCR_QUEUE_NAME:-cerno-staging-ocr}
+    OCR_CONTAINER_NAME: ${OCR_CONTAINER_NAME:-cerno-staging-ocr}
+    ALLOWED_ORIGIN: ${PUBLIC_ORIGIN:?Set exact HTTPS origin}
+    AI_MODE: final
+    RISK_POLICY: hybrid-v1
+    AI_MODEL_DIR: /models
+    AI_PSL_DATA: /models/public_suffix_list.dat
+    TESSERACT_LANG: ind+eng
+    MAX_UPLOAD_BYTES: "5000000"
+    OMP_NUM_THREADS: "1"
+    OPENBLAS_NUM_THREADS: "1"
+    MKL_NUM_THREADS: "1"
+  volumes:
+    - type: bind
+      source: ${MODEL_DIR:?Set private absolute model directory}
+      target: /models
+      read_only: true
+      bind:
+        create_host_path: false
+    - logs:/app/.local/logs
+    - ocr:/app/.local/ocr
+  networks: [backend, egress]
+  logging: *logs
+  init: true
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:17.7-bookworm
+    environment:
+      POSTGRES_USER: cerno
+      POSTGRES_DB: cerno
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set private password}
+    volumes: [postgres:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U cerno -d cerno"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logs
+
+  migrate:
+    <<: *api
+    command: [python, -m, alembic, upgrade, head]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    networks: [backend, gateway]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  worker:
+    <<: *api
+    command: [python, -m, app.ocr.worker]
+    stop_grace_period: 120s
+
+  cleanup:
+    <<: *api
+    command: [python, /app/cleanup_loop.py]
+    stop_grace_period: 120s
+
+  web:
+    image: cerno-web:${RELEASE_TAG:?Set RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: deploy/linux/web.Dockerfile
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set public hostname}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-127.0.0.1/32}
+    networks: [gateway]
+    volumes: [caddy_data:/data, caddy_config:/config]
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logs
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+
+networks:
+  backend:
+    internal: true
+  gateway: {}
+  egress: {}
+volumes:
+  ocr: {}
+  postgres: {}
+  logs: {}
+  caddy_data: {}
+  caddy_config: {}

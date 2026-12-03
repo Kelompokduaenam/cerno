@@ -26,7 +26,7 @@ def public_user(user: User) -> dict:
 @router.post("/register", status_code=201)
 def register(payload: Credentials, request: Request, db: Session = Depends(get_db)) -> dict:
     limit(request, "register", 5, 3600)
-    if settings.production:
+    if settings.production and not settings.allow_unverified_registration:
         raise problem(503, "Pendaftaran ditutup", "Verifikasi email belum tersedia untuk pendaftaran publik.")
     user = create_user(db, payload.email, payload.password)
     return public_user(user)
