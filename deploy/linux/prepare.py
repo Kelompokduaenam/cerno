@@ -51,7 +51,7 @@ def write_config(destination):
     if any(any(c in str(v) for c in "'\r\n\x00") for v in values.values()):
         raise ValueError('Nilai konfigurasi mengandung karakter yang tidak didukung.')
     destination.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    with destination.open('x', encoding='utf-8', opener=lambda p, f: os.open(p, f, 0o600)) as stream:
+    with open(destination, 'x', encoding='utf-8', opener=lambda p, f: os.open(p, f, 0o600)) as stream:
         stream.write('\n'.join(f"{k}='{v}'" for k, v in values.items()) + '\n')
     print('Konfigurasi privat dibuat; isinya tidak ditampilkan.')
 
