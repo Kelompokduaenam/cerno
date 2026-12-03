@@ -79,9 +79,16 @@ async def create_ocr_job(request: Request, response: Response, screenshot: Uploa
     try:
         db.add(job)
         db.add(BlobDeletion(object_key=object_key, due_at=job.expires_at))
-        db.commit()
-        upload_screenshot(object_key, clean_png)
-        enqueue_job(job_id, expires_at=job.expires_at)
+        if settings.ocr_backend == "local-postgres":
+            from sqlalchemy import text
+            db.execute(text("SELECT pg_advisory_xact_lock(73490217)"))
+            upload_screenshot(object_key, clean_png)
+            job.enqueued_at = utcnow()
+            db.commit()
+        else:
+            db.commit()
+            upload_screenshot(object_key, clean_png)
+            enqueue_job(job_id, expires_at=job.expires_at)
     except Exception as exc:
         db.rollback()
         # Keep metadata until cleanup so a failed Blob deletion remains discoverable.

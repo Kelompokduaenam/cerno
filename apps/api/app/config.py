@@ -14,7 +14,12 @@ class Settings(BaseSettings):
     ai_psl_library: str = ""
     ai_psl_data: str = ""
     environment: Literal["development", "production"] = "development"
+    allow_unverified_registration: bool = False
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/cerno"
+    ocr_backend: Literal["azure", "local-postgres"] = "azure"
+    ocr_local_dir: str = "/app/.local/ocr"
+    ocr_max_storage_bytes: int = 536870912
+    ocr_min_free_bytes: int = 2147483648
     storage_connection_string: str = "UseDevelopmentStorage=true"
     ocr_queue_name: str = "cerno-ocr"
     ocr_container_name: str = "cerno-ocr"

@@ -77,3 +77,13 @@ def expired_objects(now):
                 yield blob.name
     except ResourceNotFoundError:
         return
+
+# Resolve at call time so explicit test/config overrides use the same backend.
+from . import local_storage as _local
+for _name in ('upload_screenshot', 'download_screenshot', 'delete_screenshot', 'expired_objects'):
+    def _dispatch(name, azure):
+        def call(*args, **kwargs):
+            target = getattr(_local, name) if settings.ocr_backend == 'local-postgres' else azure
+            return target(*args, **kwargs)
+        return call
+    globals()[_name] = _dispatch(_name, globals()[_name])

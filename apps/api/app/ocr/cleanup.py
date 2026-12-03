@@ -6,6 +6,16 @@ from .infrastructure.models import OcrJob, BlobDeletion
 from .infrastructure.storage import delete_screenshot, expired_objects
 
 def cleanup_expired(db: Session) -> int:
+    from app.config import settings
+    from .infrastructure.local_storage import path_for
+    if settings.ocr_backend == 'local-postgres':
+        for job in db.scalars(select(OcrJob).where(OcrJob.status.in_(['queued', 'processing'])).with_for_update(skip_locked=True)):
+            if not path_for(job.object_key).exists():
+                job.status = 'failed'
+                job.error_code = 'OCR_BLOB_NOT_FOUND'
+                job.lease_token = None
+                job.lease_until = None
+        db.commit()
     removed = 0
     while True:
         jobs = db.scalars(select(OcrJob).where(OcrJob.expires_at <= utcnow()).limit(100).with_for_update()).all()
