@@ -24,3 +24,7 @@ Sinyal classifier belum dikalibrasi sebagai probabilitas penipuan. Skor produk h
 Versi referensi model memakai Python 3.13.14, numpy 2.3.5, scikit-learn 1.8.0, joblib 1.5.3 dan pandas 2.2.3 pada proses training. Dependency inferensi ada di apps/api/requirements-ai.txt dan kebutuhan reproduksi di ml/requirements.txt. PSL/libpsl diperlukan untuk fitur URL. Gunakan implementasi runtime CERNO yang sudah ditinjau, bukan menjalankan preprocessing dari ZIP secara sembarang.
 
 Kode reproduksi offline tersedia pada ml/. Input raw, adjudikasi dan split historis tetap diperoleh melalui jalur privat yang sesuai. Tanpa input privat tersebut reproduksi penuh belum tersedia bagi publik. Pipeline yang dirapikan belum dieksekusi, sehingga ekuivalensi numerik dan reproduksi byte-for-byte tidak diklaim.
+
+## Bukti data dan eksperimen yang disanitasi
+
+[Tabel tuning validation dan ringkasan anotasi/adjudikasi](evidence/README.md) tersedia sebagai hasil agregat untuk laporan. Penyiapan bukti tidak menjalankan ulang training atau evaluasi dataset. Status publikasi binary terpisah dan tetap mengikuti PUBLICATION_STATUS.md.
